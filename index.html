@@ -454,7 +454,7 @@ function toJalali(gy,gm,gd){
 function faDate(d){
   d=d||new Date();
   const j=toJalali(d.getFullYear(),d.getMonth()+1,d.getDate());
-  if(j) return fa(j[0])+'/'+fa(j[1])+'/'+fa(j[2]);
+  if(j) return fa(j[2])+'/'+fa(j[1])+'/'+fa(j[0]); // سال/ماه/روز مثل ۱۴۰۵/۱۰/۰۲
   return fa(d.getDate())+'/'+fa(d.getMonth()+1)+'/'+fa(d.getFullYear());
 }
 
