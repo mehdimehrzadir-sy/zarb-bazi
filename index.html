@@ -743,13 +743,13 @@ function renderReport(){
     R(60,y-10,cw*cols+8,ch*rows+16,14,'#faf9ff');
     log.slice().reverse().forEach((r,i)=>{
       const col=i%cols, row=Math.floor(i/cols);
-      const cx=60+col*cw+cw/2, cy=y+34+row*ch;
+      const cx=60+col*cw+cw/2, cy=y+30+row*ch;
       x.fillStyle=r.ok?'#0a8f7c':'#d61f57'; x.font=F(24,'bold');
       x.fillText(fa(r.a)+' × '+fa(r.b)+' = '+fa(r.ans),cx,cy);
       x.font=F(17);
-      x.fillText(r.ok?'✅ درست':'❌ غلط',cx,cy+20);
+      x.fillText(r.ok?'✅ درست':'❌ غلط',cx,cy+21);
       x.fillStyle='#7a6fb0'; x.font=F(15);
-      x.fillText('⏱ '+fa(r.secs)+' ثانیه',cx,cy+38);
+      x.fillText('⏱ '+fa(r.secs)+' ثانیه',cx,cy+40);
     });
     y+=ch*rows+30;
   }else{
