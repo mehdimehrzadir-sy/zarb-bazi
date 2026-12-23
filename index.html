@@ -221,7 +221,7 @@
     <div class="row" id="maxRow"></div>
     <div class="label" style="margin-top:10px">حالت سوال‌ها</div>
     <div class="row">
-      <button class="chip ghost sel" id="modeAll">تا عدد <span id="modeNum">۳</span> (جدول‌های ۱ تا <span id="modeNum2">۳</span>)</button>
+      <button class="chip ghost sel" id="modeAll">تا عدد <span id="modeNum">۳</span> (جدول‌های ۲ تا <span id="modeNum2">۳</span>)</button>
       <button class="chip ghost" id="modeRow">فقط عدد <span id="modeNum3">۳</span></button>
     </div>
     <div class="label">🔊 صدا</div>
@@ -554,34 +554,57 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ================= سوال مشترک (دک وید) ================= */
+let roundId=0; // شناسه هر دور بازی، برای جدا کردن جزئیات هر بازی در آمار
 function makeDeck(){
   const combos=[];
   if(G.mode==='row'){
-    // فقط عدد N: مثلاً «فقط ۳» => ۱×۳، ۲×۳، …، ۹×۳
-    for(let a=1;a<=9;a++) combos.push({a:a,b:G.max,ans:a*G.max});
+    // فقط عدد N: مثلاً «فقط ۳» => ۲×۳، ۳×۳، …، ۹×۳ (بدون ۱×۳ چون خودِ عدد است)
+    for(let a=2;a<=9;a++) combos.push({a:a,b:G.max,ans:a*G.max});
   }else{
-    // تا عدد N: جدول‌های ۱ تا N، یعنی ۱×۱ … ۹×N (مثل ۷×۲ یا ۸×۳ هم می‌آید)
+    // تا عدد N: ضرب‌های ۲ تا N بدون ۱ (هر عدد در ۱ می‌شه خودش، سوال نیست)
     // جابه‌جایی‌ها یکی حساب می‌شن: ۲×۳ و ۳×۲ فقط یکی‌شون میاد
-    for(let b=1;b<=G.max;b++) for(let a=b;a<=9;a++) combos.push({a:a,b:b,ans:a*b});
+    for(let b=2;b<=G.max;b++) for(let a=b;a<=9;a++) combos.push({a:a,b:b,ans:a*b});
+  }
+  if(combos.length<9){
+    // دک کوتاه‌تر از یک دور کامل: تکرارش کن تا سوال کم نیاد
+    const base=combos.slice();
+    while(combos.length<9) combos.push(base[Math.floor(Math.random()*base.length)]);
   }
   return shuffle(combos);
 }
-// تعداد سوال هر دور
+// تعداد سوال هر دور (حداکثر ۹ تا در هر دور)
 function deckTotal(){
-  return G.mode==='row'?9:Math.min(9,G.max*(G.max+1)/2);
+  if(G.mode==='row') return 8; // ۲×N تا ۹×N
+  let n=0;
+  for(let b=2;b<=G.max;b++) n+=9-b+1; // ۸+۷+۶+…
+  return Math.min(9,Math.max(1,n));
 }
 
 /* ================= آمار پیشرفت ================= */
 const STATS_KEY='zarb-stats';
+const GAME_NAMES={quiz:'بازی سوالی 🎈',rocket:'موشک ضرب 🚀',line:'محور اعداد 🐰',bubbles:'شکار حباب 🫧',memory:'حافظه جفت 🧠',garden:'باغ سبزی 🌻'};
 function loadStats(){
-  try{ const s=JSON.parse(localStorage.getItem(STATS_KEY)); if(s&&s.kid===kidName()) return s; }catch(e){}
-  return {kid:kidName(),games:0,correct:0,wrong:0,secs:0,miss:{},last:null};
+  try{
+    const s=JSON.parse(localStorage.getItem(STATS_KEY));
+    if(s&&s.kid===kidName()){
+      // آمار قدیمی: فیلدهای جدید رو اضافه کن
+      if(!Array.isArray(s.log)) s.log=[];
+      if(!Array.isArray(s.rounds)) s.rounds=[];
+      if(!s.miss||typeof s.miss!=='object') s.miss={};
+      return s;
+    }
+  }catch(e){}
+  return {kid:kidName(),games:0,correct:0,wrong:0,secs:0,miss:{},last:null,log:[],rounds:[]};
 }
 function saveStats(st){
   st.kid=kidName(); st.last=new Date().toISOString().slice(0,10);
   try{ const d=new Date(); const j=toJalali(d.getFullYear(),d.getMonth()+1,d.getDate()); if(j) st.lastJ=j.join('/'); }catch(e){}
+  if(st.log&&st.log.length>200) st.log=st.log.slice(-200); // آخرین ۲۰۰ جواب
+  if(st.rounds&&st.rounds.length>60) st.rounds=st.rounds.slice(-60); // آخرین ۶۰ دور بازی
   try{ localStorage.setItem(STATS_KEY,JSON.stringify(st)); }catch(e){}
 }
+// زمان پاسخ‌گویی: موشک، حباب و باغ هم ثبت می‌شن
+let rktT0=0, bubT0=0, garT0=0;
 function recordAnswer(st,a,b,ok,secs){
   st.games++;
   if(ok){ st.correct++; st.secs+=(secs||0); } else st.wrong++;
@@ -591,7 +614,27 @@ function recordAnswer(st,a,b,ok,secs){
     st.miss[k].fixes=(st.miss[k].fixes||0)+1;
     if(st.miss[k].fixes>=2) delete st.miss[k]; // دو بار درست => از لیست سخت‌ها پاک می‌شه
   }
+  if(st.log) st.log.push({a:a,b:b,ans:a*b,ok:ok,secs:Math.round((secs||0)*10)/10,rid:roundId});
   saveStats(st);
+}
+// پایان هر دور: خلاصه‌اش رو در rounds نگه می‌داره تا توی گزارش معلم باشه
+function endRound(game){
+  const st=loadStats();
+  const rl=st.log||[];
+  const mine=rl.filter(r=>r.rid===roundId);
+  if(mine.length){
+    st.rounds=st.rounds||[];
+    st.rounds.push({
+      g:GAME_NAMES[game]||game,
+      mode:(G.mode==='row'?'فقط ':'تا ')+fa(G.max),
+      total:mine.length,
+      ok:mine.filter(r=>r.ok).length,
+      avg:Math.round(mine.reduce((s,r)=>s+(r.secs||0),0)/mine.length*10)/10,
+      when:Date.now()
+    });
+  }
+  saveStats(st);
+  roundId++;
 }
 function renderStats(){
   const st=loadStats();
@@ -623,49 +666,113 @@ function renderReport(){
   const total=st.correct+st.wrong;
   const acc=total?Math.round(st.correct/total*100):0;
   const avg=st.correct?(st.secs/st.correct):0;
-  const miss=Object.values(st.miss).sort((x,y)=>y.n-x.n).slice(0,9);
+  const miss=Object.values(st.miss).sort((x,y)=>y.n-x.n).slice(0,8);
+  const rounds=(st.rounds||[]).slice(-8);
+  const log=(st.log||[]).slice(-40);
+  // ---- ارتفاع داینامیک ----
+  const H=Math.max(1400, 860 + rounds.length*74 + log.length*58);
+  const W=1000;
   const C=document.createElement('canvas');
-  const W=900,H=1250; C.width=W; C.height=H;
+  C.width=W; C.height=H;
   const x=C.getContext('2d');
-  // پس‌زمینه گرادیان
+  const F=(s,w)=> (w||'')+' '+s+'px Vazirmatn, Tahoma, sans-serif';
+  const R=(x0,y0,w,h,r,fill)=>{ x.fillStyle=fill; roundRect(x,x0,y0,w,h,r); x.fill(); };
+  // پس‌زمینه گرادیان + حاشیه رنگی
   const gr=x.createLinearGradient(0,0,W,H);
   gr.addColorStop(0,'#ffd1e3'); gr.addColorStop(.4,'#d7ccff'); gr.addColorStop(.75,'#c8fff2'); gr.addColorStop(1,'#fff0c2');
   x.fillStyle=gr; x.fillRect(0,0,W,H);
-  // کارت سفید
-  x.fillStyle='#ffffff'; roundRect(x,40,40,W-80,H-80,36); x.fill();
+  R(36,36,W-72,H-72,34,'#ffffff');
+  let y=110;
   x.textAlign='center'; x.fillStyle='#2b2350';
-  x.font='bold 44px Vazirmatn, Tahoma, sans-serif';
-  x.fillText('📊 گزارش پیشرفت جدول ضرب',W/2,130);
-  x.font='bold 30px Vazirmatn, Tahoma, sans-serif'; x.fillStyle='#7b5cff';
-  x.fillText(st.kid||'قهرمان',W/2,185);
-  x.font='24px Vazirmatn, Tahoma, sans-serif'; x.fillStyle='#7a6fb0';
-  x.fillText('کلاس ۳/۳ • مدرسه شهید علافیها • '+faDate(),W/2,228);
-  // چهار جعبه آمار
-  const boxes=[['بازی انجام‌شده',fa(st.games)],['دقت جواب‌ها',total?fa(acc)+'٪':'—'],['میانگین سرعت',st.correct?fa(avg.toFixed(1))+' ثانیه':'—'],['آخرین تمرین',st.last?faDate(new Date(st.last+'T12:00:00')):faDate()]];
+  x.font=F(46,'bold');
+  x.fillText('📊 گزارش پیشرفت جدول ضرب',W/2,y);
+  y+=56; x.font=F(34,'bold'); x.fillStyle='#7b5cff';
+  x.fillText('👦 '+(st.kid||'قهرمان'),W/2,y);
+  y+=42; x.font=F(24); x.fillStyle='#7a6fb0';
+  x.fillText('کلاس ۳/۳ • مدرسه شهید علافیها • سرکار خانم یاوری',W/2,y);
+  y+=40; x.fillText('تاریخ گزارش: '+faDate()+'   •   آخرین تمرین: '+(st.last?faDate(new Date(st.last+'T12:00:00')):faDate()),W/2,y);
+  // ---- جعبه‌های آمار (۵ تا) ----
+  y+=36;
+  const boxes=[['🎮 بازی‌های انجام‌شده',fa(st.games)],['✅ تعداد سوال',fa(total)],['🎯 دقت',total?fa(acc)+'٪':'—'],['⏱ میانگین زمان',st.correct?fa(avg.toFixed(1))+' ثانیه':'—'],['🔁 تمرین‌های اخیر',fa((st.rounds||[]).length)]];
+  const bw=(W-120)/5-8, bh=130;
   boxes.forEach((b,i)=>{
-    const bx=70+(i%2)*390, by=270+Math.floor(i/2)*160;
-    x.fillStyle='#f4f1ff'; roundRect(x,bx,by,370,140,22); x.fill();
-    x.fillStyle='#7b5cff'; x.font='bold 52px Vazirmatn, Tahoma, sans-serif';
-    x.fillText(b[1],bx+185,by+66);
-    x.fillStyle='#7a6fb0'; x.font='24px Vazirmatn, Tahoma, sans-serif';
-    x.fillText(b[0],bx+185,by+112);
+    const bx=60+i*(bw+8);
+    R(bx,y,bw,bh,18,'#f4f1ff');
+    x.fillStyle='#7b5cff'; x.font=F(34,'bold');
+    x.fillText(b[1],bx+bw/2,y+52);
+    x.fillStyle='#7a6fb0'; x.font=F(17);
+    x.fillText(b[0],bx+bw/2,y+94);
   });
-  // ضرب‌های سخت
-  x.fillStyle='#2b2350'; x.font='bold 30px Vazirmatn, Tahoma, sans-serif';
-  if(miss.length){
-    x.fillText('💪 ضرب‌هایی که باید بیشتر تمرین بشه:',W/2,660);
-    x.font='28px Vazirmatn, Tahoma, sans-serif';
-    miss.slice(0,3).forEach((m,i)=>{
-      x.fillText(fa(m.a)+' × '+fa(m.b)+'   ('+fa(m.n)+' بار اشتباه)',W/2,720+i*52);
+  y+=bh+44;
+  // ---- خلاصه آخرین تمرین‌ها ----
+  x.fillStyle='#2b2350'; x.font=F(28,'bold'); x.textAlign='right';
+  x.fillText('🕐 خلاصه تمرین‌های اخیر:',W-60,y);
+  x.textAlign='center'; y+=16;
+  if(rounds.length){
+    rounds.slice().reverse().forEach(r=>{
+      y+=62;
+      R(60,y-34,W-120,54,14,'#faf9ff');
+      x.fillStyle='#3c3468'; x.font=F(21); x.textAlign='right';
+      x.fillText(r.g+'  (حالت: '+r.mode+')',W-80,y);
+      x.textAlign='left'; x.fillStyle='#5a5090'; x.font=F(19);
+      const d=r.total?Math.round(r.ok/r.total*100):0;
+      x.fillText('✅ '+fa(r.ok)+' از '+fa(r.total)+'   •   ⏱ میانگین '+fa(r.avg)+' ثانیه   •   دقت '+fa(d)+'٪',80,y);
+      x.textAlign='center';
     });
-    if(miss.length>3){ x.fillStyle='#7a6fb0'; x.fillText('و '+fa(miss.length-3)+' ضرب دیگه…',W/2,720+3*52); }
+    y+=64;
   }else{
-    x.fillStyle='#00a884';
-    x.fillText('🎉 این دانش‌آموز هیچ ضرب سختی نداره!',W/2,720);
+    y+=44; x.fillStyle='#7a6fb0'; x.font=F(22);
+    x.fillText('هنوز تمرینی ثبت نشده',W/2,y);
+  }
+  // ---- جزئیات سوال‌های آخر (درست/غلط + زمان) ----
+  y+=46;
+  x.fillStyle='#2b2350'; x.font=F(28,'bold'); x.textAlign='right';
+  x.fillText('📝 جزئیات سوال‌های اخیر (درست/غلط و زمان پاسخ):',W-60,y);
+  x.textAlign='center'; y+=34;
+  if(log.length){
+    const cols=4, cw=(W-120)/cols, ch=72;
+    const rows=Math.ceil(log.length/cols);
+    R(60,y-10,cw*cols+8,ch*rows+16,14,'#faf9ff');
+    log.slice().reverse().forEach((r,i)=>{
+      const col=i%cols, row=Math.floor(i/cols);
+      const cx=60+col*cw+cw/2, cy=y+34+row*ch;
+      x.fillStyle=r.ok?'#0a8f7c':'#d61f57'; x.font=F(24,'bold');
+      x.fillText(fa(r.a)+' × '+fa(r.b)+' = '+fa(r.ans),cx,cy);
+      x.font=F(17);
+      x.fillText(r.ok?'✅ درست':'❌ غلط',cx,cy+20);
+      x.fillStyle='#7a6fb0'; x.font=F(15);
+      x.fillText('⏱ '+fa(r.secs)+' ثانیه',cx,cy+38);
+    });
+    y+=ch*rows+30;
+  }else{
+    y+=44; x.fillStyle='#7a6fb0'; x.font=F(22);
+    x.fillText('هنوز سوالی ثبت نشده',W/2,y);
+  }
+  y+=16;
+  // ---- ضرب‌های سخت ----
+  x.fillStyle='#2b2350'; x.font=F(28,'bold'); x.textAlign='right';
+  x.fillText('💪 ضرب‌هایی که نیاز به تمرین بیشتر دارند:',W-60,y);
+  x.textAlign='center'; y+=14;
+  if(miss.length){
+    const perRow=4, mw=(W-120)/perRow, mh=64;
+    miss.forEach((m,i)=>{
+      const col=i%perRow, row=Math.floor(i/perRow);
+      const mx=60+col*mw+mw/2, my=y+40+row*mh;
+      R(mx-mw/2+4,my-26,mw-8,mh-8,14,'#fff2f5');
+      x.fillStyle='#d61f57'; x.font=F(24,'bold');
+      x.fillText(fa(m.a)+' × '+fa(m.b),mx,my+2);
+      x.fillStyle='#a04060'; x.font=F(16);
+      x.fillText(fa(m.n)+' بار اشتباه',mx,my+24);
+    });
+    y+=mh*Math.ceil(miss.length/perRow)+34;
+  }else{
+    y+=46; x.fillStyle='#00a884'; x.font=F(24,'bold');
+    x.fillText('🎉 این دانش‌آموز هیچ ضرب سختی نداره!',W/2,y);
+    y+=30;
   }
   // امضا
-  x.fillStyle='#b0a8d8'; x.font='22px Vazirmatn, Tahoma, sans-serif';
-  x.fillText('Developed with ❤️ by Mehdi Mehrzad',W/2,H-70);
+  x.fillStyle='#b0a8d8'; x.font=F(20); x.textAlign='center';
+  x.fillText('Developed with ❤️ by Mehdi Mehrzad',W/2,H-58);
   const url=C.toDataURL('image/png');
   $('repImg').src=url;
   $('repDownload').href=url;
@@ -758,6 +865,7 @@ function quizSubmit(){
   $('streak').textContent='🔥 '+fa(quiz.streak);
 }
 function quizFinish(){
+  endRound('quiz');
   G.game='quiz'; G.back=()=>startGame('quiz');
   const p=quiz.total?Math.min(1,quiz.score/quiz.total):0;
   const uniqMiss=[...new Set(quiz.mistakes.map(m=>m.a+'×'+m.b))];
@@ -779,12 +887,14 @@ function rocketStart(){
   show('scr-rocket');
   rkt.i=0; rkt.score=0; rkt.total=deckTotal(); rkt.deck=makeDeck();
   clearInterval(rkt.iv);
+  roundId++;
   rocketQuestion();
 }
 function rocketQuestion(){
-  if(rkt.i>=rkt.total){ rocketFinish(); return; }
+  if(rkt.i>=rkt.total){ endRound('rocket'); rocketFinish(); return; }
   rkt.i++; rkt.typed=''; rkt.locked=false;
   rkt.q=rkt.deck.pop();
+  rktT0=Date.now();
   $('rScore').textContent='✅ '+fa(rkt.score);
   $('rQuestion').textContent=fa(rkt.q.a)+' × '+fa(rkt.q.b)+' = ؟';
   $('rAnswerBox').className='answerbox'; $('rAnswerBox').textContent='؟';
@@ -818,6 +928,8 @@ function rocketSubmit(){
   rkt.locked=true; clearInterval(rkt.iv);
   const box=$('rAnswerBox');
   const got=faToNum(rkt.typed), right=rkt.q.ans;
+  const secs=(Date.now()-rktT0)/1000;
+  recordAnswer(loadStats(),rkt.q.a,rkt.q.b,got===right,secs);
   if(got===right){
     rkt.score++;
     box.classList.add('good'); box.textContent=fa(got);
@@ -836,6 +948,7 @@ function rocketSubmit(){
 }
 function rocketTimeout(){
   rkt.locked=true;
+  recordAnswer(loadStats(),rkt.q.a,rkt.q.b,false,15);
   $('rAnswerBox').classList.add('bad');
   $('rMsg').innerHTML='<span style="color:#d61f57">وقت تموم شد! ⏰ جواب درست:</span>'+
     '<span class="fix">'+fa(rkt.q.a)+' × '+fa(rkt.q.b)+' = '+fa(rkt.q.ans)+'</span>';
@@ -855,15 +968,17 @@ const line={i:0,total:9,q:null,step:0};
 function lineStart(){
   show('scr-line');
   line.i=0; line.total=deckTotal(); line.deck=makeDeck();
+  roundId++;
   lineQuestion();
 }
 function lineQuestion(){
   if(line.i>=line.total){
+    endRound('line');
     G.game='line'; G.back=lineStart;
     finishScreen(1,'محور اعداد','🐰');
     return;
   }
-  line.i++; line.q=line.deck.pop(); line.step=0;
+  line.i++; line.q=line.deck.pop(); line.step=0; line.t0=Date.now();
   $('lCount').textContent='مرحله '+fa(line.i);
   $('lQuestion').textContent=fa(line.q.a)+' × '+fa(line.q.b)+' = ؟';
   $('lMsg').innerHTML='';
@@ -899,6 +1014,7 @@ function hopOnce(){
   box.appendChild(lab);
   $('expl').innerHTML=fa(line.step)+' بار پریدیم: <b>'+fa(line.step*line.q.a)+'</b>';
   if(line.step>=line.q.b){
+    recordAnswer(loadStats(),line.q.a,line.q.b,true,(Date.now()-line.t0)/1000);
     $('hopBtn').disabled=true; $('autoBtn').disabled=true;
     $('lMsg').innerHTML='<span style="color:#0a8f7c">هورا! 🎉 '+fa(line.q.a)+' × '+fa(line.q.b)+' = <span style="direction:ltr">'+fa(line.q.ans)+'</span> '+kidName()+'!</span>';
     $('lNextBtn').classList.remove('hidden');
@@ -917,10 +1033,12 @@ $('autoBtn').onclick=()=>{
 $('lNextBtn').onclick=lineQuestion;
 
 /* ================= ۴) شکار حباب ================= */
-const bub={i:0,total:9,score:0,q:null,time:60,iv:null};
+const bub={i:0,total:9,score:0,q:null,time:60,iv:null,ended:false};
 function bubblesStart(){
   show('scr-bubbles');
   bub.i=0; bub.score=0; bub.total=deckTotal(); bub.deck=makeDeck(); bub.time=90;
+  roundId++;
+  bub.ended=false;
   $('bTime').textContent='⏰ '+fa(bub.time);
   clearInterval(bub.iv);
   bub.iv=setInterval(()=>{
@@ -934,8 +1052,9 @@ function bubblesStart(){
 function bubbleQuestion(){
   if(bub.i>=bub.total || bub.time<=0){ bubblesFinish(); return; }
   bub.i++;
-  const q=bub.deck.pop()||{a:1,b:1,ans:1};
+  const q=bub.deck.pop()||{a:2,b:2,ans:4};
   bub.q=q;
+  bubT0=Date.now();
   $('bCount').textContent='حباب '+fa(bub.i);
   $('bScore').textContent='✅ '+fa(bub.score);
   $('bQuestion').innerHTML=fa(q.a)+' × '+fa(q.b)+' = <span style="color:#ff5f8f">؟</span>';
@@ -964,23 +1083,27 @@ function bubbleQuestion(){
 }
 function bubbleClick(b,correct){
   if(b.classList.contains('pop') || bub.time<=0) return;
-  b.classList.add('pop');
   if(correct){
+    recordAnswer(loadStats(),bub.q.a,bub.q.b,true,(Date.now()-bubT0)/1000);
+    b.classList.add('pop');
     bub.score++;
     $('bScore').textContent='✅ '+fa(bub.score);
     $('bMsg').innerHTML='<span style="color:#0a8f7c">آفرین '+kidName()+'! 🎉 '+fa(bub.q.a)+' × '+fa(bub.q.b)+' = '+fa(bub.q.ans)+'</span>';
     burst(25); goodSound();
     setTimeout(bubbleQuestion,900);
   }else{
+    b.classList.add('pop');
+    recordAnswer(loadStats(),bub.q.a,bub.q.b,false,(Date.now()-bubT0)/1000);
     $('bMsg').innerHTML='<span style="color:#d61f57">این نبود! دوباره نگاه کن 👀</span>';
     badSound();
-    setTimeout(()=>b.classList.remove('pop'),350);
+    setTimeout(()=>{ b.classList.remove('pop'); bubbleQuestion(); },600);
   }
 }
 function bubblesFinish(){
   clearInterval(bub.iv);
+  if(bub.ended){ bub.ended=false; endRound('bubbles'); }
   G.game='bubbles'; G.back=bubblesStart;
-  finishScreen(bub.score/bub.total,'حباب','🫧');
+  finishScreen(bub.total?bub.score/bub.total:0,'حباب','🫧');
 }
 
 /* ================= ۶) جدول ضرب اکتشافی ================= */
@@ -1042,6 +1165,7 @@ const sprouts=['🌱','🌷','🌼','🌻','🌸','🌺','🍀','🌵','🎋'];
 function gardenStart(){
   show('scr-garden');
   gar.i=0; gar.score=0; gar.total=deckTotal(); gar.deck=makeDeck(); gar.typed='';
+  roundId++;
   const g=$('garden');
   g.querySelectorAll('.pot').forEach(p=>p.remove());
   $('gMsg').innerHTML='';
@@ -1057,12 +1181,14 @@ function gardenPot(slot){
 }
 function gardenQuestion(){
   if(gar.i>=gar.total){
+    endRound('garden');
     G.game='garden'; G.back=gardenStart;
     finishScreen(1,'باغ سبزی','🌻');
     return;
   }
   gar.i++; gar.typed=''; gar.locked=false;
   gar.q=gar.deck.pop();
+  garT0=Date.now();
   $('gCount').textContent='گل '+fa(gar.i)+' از '+fa(gar.total);
   $('gScore').textContent='🌻 '+fa(gar.score);
   $('gTitle').innerHTML='جواب درست بد، یه گل تو باغ می‌روید! 🌱';
@@ -1085,6 +1211,7 @@ function gardenSubmit(){
   gar.locked=true;
   const box=$('gAnswerBox');
   const got=faToNum(gar.typed), right=gar.q.ans;
+  recordAnswer(loadStats(),gar.q.a,gar.q.b,got===right,(Date.now()-garT0)/1000);
   if(got===right){
     gar.score++;
     box.classList.add('good'); box.textContent=fa(got);
@@ -1110,6 +1237,7 @@ const mem={pairs:0,moves:0,open:[],lock:false,done:0};
 function memoryStart(){
   show('scr-memory');
   mem.pairs=0; mem.moves=0; mem.open=[]; mem.lock=false; mem.done=0;
+  roundId++; mem.t0=Date.now();
   $('mMoves').textContent='حرکت: ۰';
   $('mPairs').textContent='جفت‌ها: ۰ از ۶';
   $('mMsg').innerHTML='';
@@ -1141,6 +1269,8 @@ function memFlip(d){
     const [a,b]=mem.open;
     if(a.dataset.pair===b.dataset.pair){
       mem.done++; mem.open=[];
+      const p=a.dataset.pair.split('x').map(Number);
+      recordAnswer(loadStats(),p[0],p[1],true,(Date.now()-mem.t0)/1000/mem.done);
       a.classList.add('done'); b.classList.add('done');
       $('mPairs').textContent='جفت‌ها: '+fa(mem.done)+' از ۶';
       burst(30); goodSound();
@@ -1154,6 +1284,7 @@ function memFlip(d){
   }
 }
 function memoryFinish(){
+  endRound('memory');
   G.game='memory'; G.back=memoryStart;
   const stars=mem.moves<=8?5:mem.moves<=11?4:mem.moves<=15?3:2;
   $('medal').textContent='🧠';
@@ -1185,6 +1316,7 @@ function startGame(g){
     show('scr-quiz');
     quiz.idx=0; quiz.score=0; quiz.streak=0; quiz.best=0; quiz.deck=null; quiz.typed='';
     quiz.mistakes=[]; quiz.retry=[]; quiz.total=deckTotal();
+    roundId++;
     quizNext();
   }
   else if(g==='rocket') rocketStart();
