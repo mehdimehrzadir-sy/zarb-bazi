@@ -217,13 +217,8 @@
       <button class="gamebtn g2" data-g="table"><span class="em">📖</span>جدول ضرب<small>ببین جدولش چطور ساخته می‌شه!</small></button>
       <button class="gamebtn g3" data-g="garden"><span class="em">🌻</span>باغ سبزی ضرب<small>با جواب درست، گل بکار!</small></button>
     </div>
-    <div class="label">درس‌ت تا عدد چند پیش رفته؟</div>
+    <div class="label">کدوم جدول ضرب‌ها رو می‌خوای تمرین کنی؟ 🎯<br><span style="font-size:13px;font-weight:normal;color:#7a6fb0">جدول‌ها رو انتخاب کن (مثلاً ۳ و ۴) — سوال‌ها فقط از همون‌ها پرسیده می‌شن</span></div>
     <div class="row" id="maxRow"></div>
-    <div class="label" style="margin-top:10px">حالت سوال‌ها</div>
-    <div class="row">
-      <button class="chip ghost sel" id="modeAll">تا عدد <span id="modeNum">۳</span> (جدول‌های ۲ تا <span id="modeNum2">۳</span>)</button>
-      <button class="chip ghost" id="modeRow">فقط عدد <span id="modeNum3">۳</span></button>
-    </div>
     <div class="label">🔊 صدا</div>
     <div class="row">
       <button class="chip ghost" id="sndOn">روشن</button>
@@ -458,7 +453,7 @@ function faDate(d){
   return fa(d.getDate())+'/'+fa(d.getMonth()+1)+'/'+fa(d.getFullYear());
 }
 
-const G={max:3, mode:'all', sound:true, game:null, back:null};
+const G={tables:[2,3], sound:true, game:null, back:null};
 const screens=['menuScreen','scr-quiz','scr-rocket','scr-line','scr-bubbles','scr-memory','scr-table','scr-garden','scr-stats','scr-report','scr-done'];
 function show(id){
   screens.forEach(s=>$(s).classList.toggle('hidden', s!==id));
@@ -468,21 +463,35 @@ document.querySelectorAll('.backbtn').forEach(b=>b.onclick=()=>{stopTimers(); sh
 $('menuBtn').onclick=()=>{stopTimers(); show('menuScreen');};
 $('againBtn').onclick=()=>{ if(G.game) startGame(G.game); };
 
-/* منو */
+/* منو: انتخاب جدول‌های دلخواه (چندتایی) */
 const maxRow=$('maxRow');
+function tableLabel(){
+  if(!G.tables.length) return 'حداقل یه جدول رو انتخاب کن!';
+  if(G.tables.length===1) return 'جدول '+fa(G.tables[0]);
+  return 'جدول‌های '+G.tables.map(fa).join(' و ');
+}
+function syncTableChips(){
+  [...maxRow.children].forEach(c=>c.classList.toggle('sel',G.tables.includes(+c.dataset.n)));
+  const t=$('tableHint'); if(t) t.textContent='✅ انتخاب: '+tableLabel();
+}
 for(let i=2;i<=9;i++){
   const b=document.createElement('button');
-  b.className='chip'+(i===3?' sel':''); b.textContent='تا '+fa(i);
+  b.className='chip'+(G.tables.includes(i)?' sel':''); b.dataset.n=i; b.textContent=fa(i);
   b.onclick=()=>{
-    G.max=i; [...maxRow.children].forEach(c=>c.classList.remove('sel')); b.classList.add('sel');
-    $('modeNum').textContent=fa(i); $('modeNum2').textContent=fa(i); $('modeNum3').textContent=fa(i);
+    if(G.tables.includes(i)) G.tables=G.tables.filter(x=>x!==i);
+    else G.tables.push(i);
+    G.tables.sort((a,b)=>a-b);
+    if(!G.tables.length) G.tables=[i]; // هیچ‌وقت خالی نمونه
+    syncTableChips();
     blip(600,.05);
   };
   maxRow.appendChild(b);
 }
-const modeAll=$('modeAll'), modeRow=$('modeRow');
-modeAll.onclick=()=>{G.mode='all'; modeAll.classList.add('sel'); modeRow.classList.remove('sel'); blip(600,.05);};
-modeRow.onclick=()=>{G.mode='row'; modeRow.classList.add('sel'); modeAll.classList.remove('sel'); blip(600,.05);};
+const th=document.createElement('div');
+th.id='tableHint';
+th.style.cssText='font-size:14px;color:#7b5cff;margin-top:6px;font-weight:700';
+maxRow.parentNode.insertBefore(th,maxRow.nextSibling);
+syncTableChips();
 const sndOn=$('sndOn'), sndOff=$('sndOff');
 sndOn.classList.add('sel');
 sndOn.onclick=()=>{G.sound=true; sndOn.classList.add('sel'); sndOff.classList.remove('sel');};
@@ -557,27 +566,26 @@ document.addEventListener('keydown',e=>{
 let roundId=0; // شناسه هر دور بازی، برای جدا کردن جزئیات هر بازی در آمار
 function makeDeck(){
   const combos=[];
-  if(G.mode==='row'){
-    // فقط عدد N: مثلاً «فقط ۳» => ۲×۳، ۳×۳، …، ۹×۳ (بدون ۱×۳ چون خودِ عدد است)
-    for(let a=2;a<=9;a++) combos.push({a:a,b:G.max,ans:a*G.max});
-  }else{
-    // تا عدد N: ضرب‌های ۲ تا N بدون ۱ (هر عدد در ۱ می‌شه خودش، سوال نیست)
-    // جابه‌جایی‌ها یکی حساب می‌شن: ۲×۳ و ۳×۲ فقط یکی‌شون میاد
-    for(let b=2;b<=G.max;b++) for(let a=b;a<=9;a++) combos.push({a:a,b:b,ans:a*b});
+  // فقط جدول‌های انتخاب‌شده: مثلاً ۳ و ۴ => جدول ۳ (۲×۳ تا ۹×۳) + جدول ۴
+  // جابه‌جایی‌ها یکی حساب می‌شن: ۲×۳ و ۳×۲ فقط یکی‌شون میاد
+  const t=[...G.tables].sort((a,b)=>a-b);
+  for(let ti=0;ti<t.length;ti++){
+    const b=t[ti];
+    const from = ti===0 ? 2 : t[ti-1]+1; // اولین جدول از ۲ شروع می‌کنه تا تکراری نیاد
+    for(let a=from;a<=9;a++) combos.push({a:a,b:b,ans:a*b});
   }
-  if(combos.length<9){
-    // دک کوتاه‌تر از یک دور کامل: تکرارش کن تا سوال کم نیاد
-    const base=combos.slice();
-    while(combos.length<9) combos.push(base[Math.floor(Math.random()*base.length)]);
-  }
+  if(!combos.length) combos.push({a:2,b:2,ans:4});
   return shuffle(combos);
 }
-// تعداد سوال هر دور (حداکثر ۹ تا در هر دور)
+// تعداد سوال هر دور: یک دور کامل از جدول‌های انتخاب‌شده (حداکثر ۹، حداقل ۴)
 function deckTotal(){
-  if(G.mode==='row') return 8; // ۲×N تا ۹×N
   let n=0;
-  for(let b=2;b<=G.max;b++) n+=9-b+1; // ۸+۷+۶+…
-  return Math.min(9,Math.max(1,n));
+  const t=[...G.tables].sort((a,b)=>a-b);
+  for(let ti=0;ti<t.length;ti++){
+    const from = ti===0 ? 2 : t[ti-1]+1;
+    n += 9-from+1;
+  }
+  return Math.min(9,Math.max(4,n));
 }
 
 /* ================= آمار پیشرفت ================= */
@@ -626,7 +634,7 @@ function endRound(game){
     st.rounds=st.rounds||[];
     st.rounds.push({
       g:GAME_NAMES[game]||game,
-      mode:(G.mode==='row'?'فقط ':'تا ')+fa(G.max),
+      mode:(G.tables.length>1?'جدول‌های ':'جدول ')+G.tables.slice().sort((a,b)=>a-b).map(fa).join('، '),
       total:mine.length,
       ok:mine.filter(r=>r.ok).length,
       avg:Math.round(mine.reduce((s,r)=>s+(r.secs||0),0)/mine.length*10)/10,
@@ -1111,25 +1119,26 @@ const tab={found:0};
 function tableStart(){
   show('scr-table');
   tab.found=0;
-  $('tHead').textContent=fa(G.max);
+  roundId++;
+  const ts=[...G.tables].sort((a,b)=>a-b);
+  $('tHead').textContent=ts.map(fa).join('، ');
   $('tMsg').innerHTML='';
-  const rowMode=(G.mode==='row');
-  const cols=rowMode?9:G.max;                 // «فقط N» یک ردیف با ۹ ستون، «تا N» جدول‌های ۱ تا N
-  const rows=rowMode?1:9;                     // ردیف‌ها: همه اعداد ۱ تا ۹
-  const cells=rowMode?9:9*G.max;
+  // جدول‌های انتخاب‌شده را کنار هم نشان بده: جدول ۳ (۱ تا ۹) و جدول ۴ (۱ تا ۹)
+  const rows=9;
+  const cells=rows*ts.length;
   $('tCount').textContent='کشف‌شده: '+fa(0)+' از '+fa(cells);
   const t=$('ptable'); t.innerHTML='';
-  // سرستون
+  // سرستون: یک ردیف به ازای هر جدول انتخابی
   const hrow=document.createElement('tr');
   hrow.appendChild(document.createElement('td'));
-  for(let b=1;b<=cols;b++){
+  ts.forEach(b=>{
     const th=document.createElement('td'); th.className='hd'; th.textContent='×'+fa(b); hrow.appendChild(th);
-  }
+  });
   t.appendChild(hrow);
   for(let a=1;a<=rows;a++){
     const r=document.createElement('tr');
     const rh=document.createElement('td'); rh.className='hd'; rh.textContent=fa(a); r.appendChild(rh);
-    for(let b=1;b<=cols;b++){
+    ts.forEach(b=>{
       const c=document.createElement('td');
       c.className='cell hiddenq'; c.dataset.ans=a*b;
       c.textContent=fa(a*b);
@@ -1141,13 +1150,14 @@ function tableStart(){
         burst(12); goodSound();
         $('tMsg').innerHTML='<span style="color:#0a8f7c">'+fa(a)+' × '+fa(b)+' = '+fa(a*b)+' 💚</span>';
         if(tab.found>=cells){
-          $('tMsg').innerHTML='<span style="color:#0a8f7c">هورا! کل جدول '+fa(G.max)+' رو کشف کردی '+kidName()+'! 🎉</span>';
+          $('tMsg').innerHTML='<span style="color:#0a8f7c">هورا! جدول'+(ts.length>1?'‌های ':' ')+' '+ts.map(fa).join(' و ')+' رو کامل کشف کردی '+kidName()+'! 🎉</span>';
+          endRound('table');
           burst(140); winSound();
           finishScreen(1,'جدول ضرب','📖');
         }
       };
       r.appendChild(c);
-    }
+    });
     t.appendChild(r);
   }
 }
