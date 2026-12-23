@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شهر بازی‌های ضرب 🎪</title>
+<style>
+  :root{ --p1:#ff5f8f; --p2:#7b5cff; --p3:#00c2a8; --p4:#ffb020; --ink:#2b2350; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; font-family:"Vazirmatn","IRANSans","Tahoma",sans-serif; color:var(--ink);
+    background:linear-gradient(-45deg,#ffd1e3,#d7ccff,#c8fff2,#fff0c2,#ffd1e3);
+    background-size:400% 400%; animation:bgmove 18s ease infinite; overflow-x:hidden;
+  }
+  @keyframes bgmove{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+  #confetti{position:fixed; inset:0; pointer-events:none; z-index:60;}
+  .wrap{position:relative; z-index:5; max-width:820px; margin:0 auto; padding:18px 14px 60px;}
+  .card{
+    background:#ffffffee; border-radius:28px; padding:22px 18px;
+    box-shadow:0 18px 40px rgba(60,40,120,.18); backdrop-filter:blur(6px);
+    animation:pop .45s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes pop{from{transform:scale(.86) translateY(20px); opacity:0}to{transform:none; opacity:1}}
+  h1{margin:6px 0 4px; text-align:center; font-size:clamp(24px,6vw,38px);}
+  .sub{text-align:center; margin:0 0 16px; font-size:16px; opacity:.75;}
+  .row{display:flex; flex-wrap:wrap; gap:10px; justify-content:center;}
+  .label{text-align:center; font-weight:800; font-size:18px; margin:14px 0 8px;}
+  .chip{
+    border:none; cursor:pointer; font-family:inherit; font-size:19px; font-weight:800;
+    padding:12px 18px; border-radius:16px; color:#fff;
+    background:linear-gradient(135deg,var(--p2),var(--p1)); box-shadow:0 8px 18px rgba(123,92,255,.3); transition:.15s;
+  }
+  .chip:hover{transform:translateY(-3px) scale(1.04);}
+  .chip.sel{outline:4px solid #fff; outline-offset:2px; background:linear-gradient(135deg,var(--p3),#12a0ff); transform:scale(1.05);}
+  .chip.ghost{background:#fff; color:var(--p2); box-shadow:0 6px 14px rgba(0,0,0,.08);}
+  .chip.big{font-size:23px; padding:16px 34px;}
+  .menu{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-top:16px;}
+  .gamebtn{
+    border:none; cursor:pointer; font-family:inherit; text-align:center; color:#fff;
+    border-radius:24px; padding:20px 12px; font-size:21px; font-weight:900;
+    box-shadow:0 10px 24px rgba(0,0,0,.15); transition:.18s; position:relative; overflow:hidden;
+  }
+  .gamebtn:hover{transform:translateY(-4px) scale(1.03);}
+  .gamebtn .em{display:block; font-size:52px; margin-bottom:8px; animation:bob 2.6s ease-in-out infinite;}
+  .gamebtn small{display:block; font-weight:700; font-size:14px; opacity:.92; margin-top:6px;}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .g1{background:linear-gradient(135deg,#5f8bff,#7b5cff);} .g2{background:linear-gradient(135deg,#00c2a8,#12a0ff);}
+  .g3{background:linear-gradient(135deg,#ff5f8f,#ff8a5f);} .g4{background:linear-gradient(135deg,#ffb020,#ff5f8f);}
+  .backrow{display:flex; justify-content:center; margin-bottom:12px;}
+  .backbtn{
+    border:none; cursor:pointer; font-family:inherit; font-weight:800; font-size:16px;
+    background:#fff; color:var(--p2); border-radius:999px; padding:10px 22px; box-shadow:0 5px 14px rgba(0,0,0,.1);
+  }
+  .topbar{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-weight:800; flex-wrap:wrap;}
+  .pill{background:#fff; border-radius:999px; padding:7px 13px; box-shadow:0 4px 12px rgba(0,0,0,.08); font-size:15px;}
+  .bar{height:11px; background:#e9e4ff; border-radius:999px; overflow:hidden; margin:4px 0 12px;}
+  .bar>i{display:block; height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,var(--p3),var(--p4),var(--p1)); transition:width .4s;}
+  .question{
+    text-align:center; font-size:clamp(40px,11vw,72px); font-weight:900; letter-spacing:2px;
+    margin:4px 0 10px; direction:ltr; animation:wiggle 3.5s ease-in-out infinite;
+  }
+  @keyframes wiggle{0%,92%,100%{transform:rotate(0)}94%{transform:rotate(-2deg)}96%{transform:rotate(2deg)}98%{transform:rotate(-1deg)}}
+  .answerbox{
+    direction:ltr; text-align:center; font-size:34px; font-weight:900; min-height:60px;
+    background:#fff; border:4px dashed #c9bfff; border-radius:18px; padding:6px 0; margin:0 auto 12px; max-width:300px;
+    color:var(--p2); transition:.2s;
+  }
+  .answerbox.good{border-color:var(--p3); background:#e6fff8; color:#0a8f7c; animation:pop .4s;}
+  .answerbox.bad{border-color:var(--p1); background:#ffe9f0; color:#d61f57; animation:shake .45s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+  .pad{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; max-width:340px; margin:0 auto;}
+  .key{
+    border:none; cursor:pointer; font-family:inherit; font-size:24px; font-weight:900; color:#fff;
+    padding:13px 0; border-radius:16px; background:linear-gradient(135deg,#8e7bff,#5f8bff);
+    box-shadow:0 7px 16px rgba(90,80,220,.3); transition:.12s;
+  }
+  .key:hover{transform:translateY(-2px);} .key:active{transform:scale(.94);}
+  .key.ok{background:linear-gradient(135deg,#22c55e,#12a06f);}
+  .key.warn{background:linear-gradient(135deg,#ff8a5f,#ff5f8f);}
+  .msg{min-height:52px; text-align:center; font-size:20px; font-weight:900; margin:8px 0 2px;}
+  .msg .fix{display:block; font-size:27px; margin-top:4px; color:#d61f57; direction:ltr;}
+  .stars{text-align:center; font-size:34px; letter-spacing:6px; min-height:44px;}
+  .stars span{display:inline-block; animation:starpop .5s cubic-bezier(.2,1.6,.4,1);}
+  @keyframes starpop{from{transform:scale(0) rotate(-90deg)}to{transform:none}}
+  .medal{font-size:76px; text-align:center; animation:bob 1.8s infinite;}
+  .hidden{display:none !important;}
+  .hint{text-align:center; font-size:13px; opacity:.6; margin-top:12px;}
+  .mascot{text-align:center; font-size:60px; animation:bob 2.4s ease-in-out infinite;}
+  /* ---------- موشک ---------- */
+  .sky{position:relative; height:340px; margin:10px auto 6px; max-width:300px;
+       background:linear-gradient(#bfe3ff 60%,#d8f7c9); border-radius:24px; overflow:hidden; border:4px solid #fff;}
+  .rocket{position:absolute; bottom:8px; left:50%; transform:translateX(-50%); font-size:56px; transition:bottom 1s cubic-bezier(.3,1.3,.5,1);}
+  .moon{position:absolute; top:14px; right:16px; font-size:44px;}
+  .cloud{position:absolute; font-size:30px; opacity:.85; animation:drift linear infinite;}
+  @keyframes drift{from{transform:translateX(110%)}to{transform:translateX(-140%)}}
+  .flame{position:absolute; bottom:-14px; left:50%; transform:translateX(-50%); font-size:26px; opacity:0; transition:.2s;}
+  .sky.launch .flame{opacity:1; animation:flicker .15s infinite;}
+  @keyframes flicker{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.3)}}
+  .timerbar{height:14px; border-radius:999px; overflow:hidden; background:#eee; margin:8px 0;}
+  .timerbar>i{display:block; height:100%; width:100%; background:linear-gradient(90deg,#22c55e,#ffb020,#ff5f8f); transition:width 1s linear;}
+  /* ---------- محور اعداد ---------- */
+  .linebox{direction:ltr; position:relative; margin:18px 8px 8px; padding-top:74px;}
+  .numline{position:relative; height:6px; background:#5f8bff; border-radius:3px;}
+  .tick{position:absolute; top:-8px; width:4px; height:22px; background:#5f8bff; border-radius:2px; transform:translateX(-50%);}
+  .tnum{position:absolute; top:18px; transform:translateX(-50%); font-weight:800; font-size:15px; color:var(--ink);}
+  .hoplabel{position:absolute; top:-26px; transform:translateX(-50%); font-weight:900; color:var(--p2); font-size:16px; animation:starpop .4s;}
+  .hopper{position:absolute; top:-62px; font-size:44px; transform:translateX(-50%); transition:left .55s cubic-bezier(.3,1.4,.5,1);}
+  .hopper.jump{animation:arcjump .55s ease-in-out;}
+  @keyframes arcjump{0%,100%{margin-top:0}50%{margin-top:-42px}}
+  .expl{
+    text-align:center; font-size:18px; font-weight:800; background:#fff; border-radius:16px;
+    padding:10px; margin:10px auto 0; max-width:420px; box-shadow:0 5px 14px rgba(0,0,0,.07); direction:ltr;
+  }
+  .expl b{color:var(--p2);}
+  /* ---------- حباب ---------- */
+  .bubblefield{position:relative; height:420px; border-radius:24px; overflow:hidden; margin-top:10px;
+    background:linear-gradient(#aee6ff,#e3fbff); border:4px solid #fff;}
+  .bub{
+    position:absolute; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:900; cursor:pointer; user-select:none; direction:ltr;
+    background:radial-gradient(circle at 30% 30%, #ffffffaa, transparent 40%), var(--bc,#7b5cff);
+    box-shadow:inset -6px -8px 16px rgba(0,0,0,.12), 0 6px 14px rgba(0,0,0,.12);
+    animation:rise linear forwards; z-index:2;
+  }
+  @keyframes rise{from{transform:translateY(0)}to{transform:translateY(-560px)}}
+  .bub.pop{animation:popbubble .35s forwards !important;}
+  @keyframes popbubble{to{transform:scale(1.7); opacity:0;}}
+  .seafloor{position:absolute; bottom:0; left:0; right:0; text-align:center; font-size:34px; letter-spacing:10px; opacity:.9;}
+  /* ---------- حافظه ---------- */
+  .memgrid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; max-width:460px; margin:12px auto 0;}
+  .mcard{aspect-ratio:3/4; perspective:600px; cursor:pointer;}
+  .mcard .inner{position:relative; width:100%; height:100%; transition:transform .5s; transform-style:preserve-3d;}
+  .mcard.flip .inner{transform:rotateY(180deg);}
+  .face{position:absolute; inset:0; backface-visibility:hidden; border-radius:16px; display:flex; align-items:center; justify-content:center;
+        font-weight:900; box-shadow:0 6px 14px rgba(0,0,0,.12);}
+  .face.front{background:linear-gradient(135deg,var(--p2),var(--p1)); color:#fff; font-size:34px;}
+  .face.back{background:#fff; color:var(--ink); transform:rotateY(180deg); font-size:clamp(16px,4.5vw,24px); direction:ltr; border:3px solid var(--p3);}
+  .mcard.done .face.back{background:#e6fff8; border-color:#22c55e;}
+  /* ---------- جدول ضرب ---------- */
+  .ptable{border-collapse:separate; border-spacing:6px; margin:12px auto; direction:ltr;}
+  .ptable td{
+    width:56px; height:56px; text-align:center; font-weight:900; font-size:20px;
+    border-radius:14px; background:#fff; box-shadow:0 4px 10px rgba(0,0,0,.07); cursor:default;
+  }
+  .ptable td.hd{background:linear-gradient(135deg,var(--p2),var(--p1)); color:#fff; font-size:19px;}
+  .ptable td.cell{cursor:pointer; color:var(--p2); transition:.15s;}
+  .ptable td.cell:hover{transform:scale(1.1); background:#f0ecff;}
+  .ptable td.shown{background:linear-gradient(135deg,#e6fff8,#d2f9ec); color:#0a8f7c; animation:starpop .35s;}
+  .ptable td.cell.hiddenq{color:transparent; text-shadow:0 0 12px var(--p2);}
+  /* ---------- باغ سبزی ---------- */
+  .garden{position:relative; height:300px; border-radius:24px; margin-top:10px; overflow:hidden;
+    background:linear-gradient(#cdeffd 45%,#bdf0c0 45%); border:4px solid #fff;}
+  .pot{
+    position:absolute; bottom:14px; font-size:0; width:80px; height:70px;
+    background:linear-gradient(#d97b4f,#b85c34); border-radius:8px 8px 20px 20px;
+    box-shadow:0 6px 14px rgba(0,0,0,.15);
+  }
+  .pot::before{content:''; position:absolute; top:-10px; left:-6px; right:-6px; height:16px; background:#c96a40; border-radius:8px;}
+  .sprout{position:absolute; bottom:60px; left:50%; transform:translateX(-50%) scale(0); transform-origin:bottom;
+    font-size:44px; transition:transform .6s cubic-bezier(.2,1.6,.4,1);}
+  .pot.grown .sprout{transform:translateX(-50%) scale(1);}
+  .pot .num{position:absolute; top:-38px; left:50%; transform:translateX(-50%); font-weight:900; font-size:22px; color:var(--ink); white-space:nowrap;}
+  .sun{position:absolute; top:12px; left:16px; font-size:46px; animation:spin 14s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .gtitle{text-align:center; font-weight:800; font-size:17px; margin-top:10px; color:var(--ink);}
+  .schoolinfo{text-align:center; font-weight:700; font-size:14px; color:#7a6fb0; margin:6px 0 4px;
+    background:#f4f1ff; border-radius:999px; padding:6px 14px; display:inline-block;}
+  .schoolwrap{text-align:center;}
+  .kidname{color:var(--p1);}
+  .namerow{display:flex; align-items:center; justify-content:center; gap:8px; margin:10px 0 2px; font-weight:800; color:#7a6fb0;}
+  .namerow input{
+    border:3px solid var(--p3); border-radius:14px; padding:8px 12px; font:inherit; font-weight:800;
+    width:150px; text-align:center; outline:none; color:var(--ink);
+  }
+  .namerow input:focus{border-color:var(--p1);}
+  .namerow button{
+    border:none; border-radius:12px; padding:8px 12px; font-size:16px; cursor:pointer;
+    background:linear-gradient(135deg,var(--p3),var(--p4)); color:#fff;
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+
+  <!-- ===== منوی اصلی ===== -->
+  <div class="card" id="menuScreen">
+    <h1>🎪 شهر بازی‌های ضرب 🎪</h1>
+    <p class="sub">سلام <span class="kidname">قهرمان</span> جان! کدوم بازی رو دوست داری؟ 🤩
+      <div class="schoolwrap">
+      <div class="schoolinfo">🏫 کلاس ۳/۳ • مدرسه شهید علافیها • سرکارخانم یاوری</div>
+      </div>
+      <div class="namerow">
+        <span>اسم من:</span>
+        <input id="kidInput" maxlength="14" placeholder="اسمت رو بنویس…">
+        <button id="kidSave">✅</button>
+      </div></p>
+    <div class="menu">
+      <button class="gamebtn g1" data-g="quiz"><span class="em">🎈</span>بازی سوالی<small>سوال می‌پرسم، جواب بده!</small></button>
+      <button class="gamebtn g2" data-g="rocket"><span class="em">🚀</span>موشک ضرب<small>هر جواب درست، یه پله تا ماه!</small></button>
+      <button class="gamebtn g3" data-g="bubbles"><span class="em">🫧</span>شکار حباب<small>حباب جواب درست رو بترکون!</small></button>
+      <button class="gamebtn g4" data-g="memory"><span class="em">🧠</span>حافظه جفت<small>سوال و جوابش رو جفت کن!</small></button>
+      <button class="gamebtn g2" data-g="table"><span class="em">📖</span>جدول ضرب<small>ببین جدولش چطور ساخته می‌شه!</small></button>
+      <button class="gamebtn g3" data-g="garden"><span class="em">🌻</span>باغ سبزی ضرب<small>با جواب درست، گل بکار!</small></button>
+    </div>
+    <div class="label">درس‌ت تا عدد چند پیش رفته؟</div>
+    <div class="row" id="maxRow"></div>
+    <div class="label">🔊 صدا</div>
+    <div class="row">
+      <button class="chip ghost" id="sndOn">روشن</button>
+      <button class="chip ghost" id="sndOff">بی‌صدا</button>
+    </div>
+  </div>
+
+  <!-- ===== سوالی ===== -->
+  <div class="hidden" id="scr-quiz">
+    <div class="backrow"><button class="backbtn">🏠 منوی بازی‌ها</button></div>
+    <div class="card">
+      <div class="topbar">
+        <span class="pill" id="qCount">سوال ۱</span>
+        <span class="pill" id="score">✅ ۰</span>
+        <span class="pill" id="streak">🔥 ۰</span>
+      </div>
+      <div class="bar"><i id="prog"></i></div>
+      <div class="question" id="question">؟ × ؟ = ؟</div>
+      <div class="answerbox" id="answerBox">؟</div>
+      <div class="msg" id="msg"></div>
+      <div class="pad" id="pad"></div>
+      <p class="hint">با کیبورد هم می‌تونی بنویسی: رقم‌ها + Enter</p>
+    </div>
+  </div>
+
+  <!-- ===== موشک ===== -->
+  <div class="hidden" id="scr-rocket">
+    <div class="backrow"><button class="backbtn">🏠 منوی بازی‌ها</button></div>
+    <div class="card">
+      <div class="topbar">
+        <span class="pill" id="rScore">✅ ۰</span>
+        <span class="pill" id="rTimer">⏰ ۱۵</span>
+      </div>
+      <div class="timerbar"><i id="rTimerBar"></i></div>
+      <div class="sky" id="sky">
+        <div class="moon">🌕</div>
+        <div class="cloud" style="top:40px; animation-duration:16s;">☁️</div>
+        <div class="cloud" style="top:120px; animation-duration:22s; animation-delay:-8s;">☁️</div>
+        <div class="cloud" style="top:200px; animation-duration:19s; animation-delay:-4s;">⛅</div>
+        <div class="rocket" id="rocketEl">🚀<span class="flame">🔥</span></div>
+      </div>
+      <div class="question" id="rQuestion">؟ × ؟ = ؟</div>
+      <div class="answerbox" id="rAnswerBox">؟</div>
+      <div class="msg" id="rMsg"></div>
+      <div class="pad" id="rPad"></div>
+    </div>
+  </div>
+
+  <!-- ===== خرگوش / محور اعداد ===== -->
+  <div class="hidden" id="scr-line">
+    <div class="backrow"><button class="backbtn">🏠 منوی بازی‌ها</button></div>
+    <div class="card">
+      <div class="topbar">
+        <span class="pill" id="lCount">مرحله ۱</span>
+        <span class="pill">🐰 خرگوش جهنده</span>
+      </div>
+      <div class="mascot">🐰</div>
+      <div class="question" id="lQuestion" style="font-size:clamp(30px,8vw,48px)">۳ × ۴ = ؟</div>
+      <div class="linebox" id="linebox">
+        <div class="hopper" id="hopper">🐰</div>
+        <div class="numline" id="numline"></div>
+      </div>
+      <div class="expl" id="expl"></div>
+      <div class="row" style="margin-top:14px;">
+        <button class="chip" id="hopBtn">🦘 یه پرش بزن!</button>
+        <button class="chip ghost" id="autoBtn">▶ همه پرش‌ها</button>
+        <button class="chip ghost hidden" id="lNextBtn">سوال بعدی ⬅</button>
+      </div>
+      <div class="msg" id="lMsg"></div>
+    </div>
+  </div>
+
+  <!-- ===== حباب ===== -->
+  <div class="hidden" id="scr-bubbles">
+    <div class="backrow"><button class="backbtn">🏠 منوی بازی‌ها</button></div>
+    <div class="card">
+      <div class="topbar">
+        <span class="pill" id="bCount">حباب ۱</span>
+        <span class="pill" id="bScore">✅ ۰</span>
+        <span class="pill" id="bTime">⏰ ۶۰</span>
+      </div>
+      <div class="question" id="bQuestion" style="font-size:clamp(34px,9vw,56px)">۳ × ؟ = ؟</div>
+      <div class="bubblefield" id="field">
+        <div class="seafloor">🐠🐢🪸🐟🌿</div>
+      </div>
+      <p class="hint">روی حبابی کلیک کن که جواب درست باشه!</p>
+      <div class="msg" id="bMsg"></div>
+    </div>
+  </div>
+
+  <!-- ===== حافظه ===== -->
+  <div class="hidden" id="scr-memory">
+    <div class="backrow"><button class="backbtn">🏠 منوی بازی‌ها</button></div>
+    <div class="card">
+      <div class="topbar">
+        <span class="pill" id="mMoves">حرکت: ۰</span>
+        <span class="pill" id="mPairs">جفت‌ها: ۰ از ۶</span>
+      </div>
+      <div class="memgrid" id="memgrid"></div>
+      <div class="msg" id="mMsg"></div>
+      <div class="row" style="margin-top:8px;">
+        <button class="chip hidden" id="mAgain">🔁 دوباره</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== جدول ضرب ===== -->
+  <div class="hidden" id="scr-table">
+    <div class="backrow"><button class="backbtn">🏠 منوی بازی‌ها</button></div>
+    <div class="card">
+      <div class="topbar">
+        <span class="pill">📖 جدول ضرب <span id="tHead"></span></span>
+        <span class="pill" id="tCount">کشف‌شده: ۰ از ۹</span>
+      </div>
+      <p class="sub" style="margin-bottom:4px;"><span class="kidname">قهرمان</span>‌جان، روی خونه‌های سفلی بزن تا جوابشون معلوم شه. جدول رو کشف کن!</p>
+      <table class="ptable" id="ptable"></table>
+      <div class="msg" id="tMsg"></div>
+      <div class="row">
+        <button class="chip ghost" id="tHideBtn">🙈 پنهان کن دوباره کشف کنی</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== باغ سبزی ===== -->
+  <div class="hidden" id="scr-garden">
+    <div class="backrow"><button class="backbtn">🏠 منوی بازی‌ها</button></div>
+    <div class="card">
+      <div class="topbar">
+        <span class="pill" id="gCount">گل ۱ از ۹</span>
+        <span class="pill" id="gScore">🌻 ۰</span>
+      </div>
+      <div class="garden" id="garden">
+        <div class="sun">🌞</div>
+      </div>
+      <div class="gtitle" id="gTitle"></div>
+      <div class="question" id="gQuestion" style="font-size:clamp(34px,9vw,56px)">؟ × ؟ = ؟</div>
+      <div class="answerbox" id="gAnswerBox">؟</div>
+      <div class="msg" id="gMsg"></div>
+      <div class="pad" id="gPad"></div>
+    </div>
+  </div>
+
+  <!-- ===== پایان ===== -->
+  <div class="hidden" id="scr-done">
+    <div class="backrow"><button class="backbtn">🏠 منوی بازی‌ها</button></div>
+    <div class="card">
+      <div class="medal" id="medal">🏆</div>
+      <h1 id="doneTitle"></h1>
+      <div class="stars" id="stars"></div>
+      <p class="sub" id="doneText"></p>
+      <div class="row">
+        <button class="chip big" id="againBtn">🔁 دوباره</button>
+        <button class="chip big ghost" id="menuBtn">🏠 بازی دیگه</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= ابزار پایه ================= */
+const $=id=>document.getElementById(id);
+/* ================= اسم کودک ================= */
+let KID='قهرمان';
+try{ const s=localStorage.getItem('zarb-kid'); if(s && s.trim()) KID=s.trim(); }catch(e){}
+const kidName=()=>KID;
+function setKidName(n){
+  KID=(n||'').trim()||'قهرمان';
+  try{ localStorage.setItem('zarb-kid',KID); }catch(e){}
+  document.title='شهر بازی‌های ضرب '+KID+' 🎪';
+  document.querySelectorAll('.kidname').forEach(el=>el.textContent=KID);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const inp=$('kidInput');
+  inp.value=KID==='قهرمان'?'':KID;
+  $('kidSave').onclick=()=>{ setKidName(inp.value); goodSound(); burst(20); };
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ setKidName(inp.value); goodSound(); } });
+  setKidName(KID);
+});
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const faToNum=s=>+String(s).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+const G={max:3, sound:true, game:null, back:null};
+const screens=['menuScreen','scr-quiz','scr-rocket','scr-line','scr-bubbles','scr-memory','scr-table','scr-garden','scr-done'];
+function show(id){
+  screens.forEach(s=>$(s).classList.toggle('hidden', s!==id));
+  if(id!=='scr-quiz'&&id!=='scr-rocket') stopTimers();
+}
+document.querySelectorAll('.backbtn').forEach(b=>b.onclick=()=>{stopTimers(); show('menuScreen');});
+$('menuBtn').onclick=()=>{stopTimers(); show('menuScreen');};
+$('againBtn').onclick=()=>{ if(G.game) startGame(G.game); };
+
+/* منو */
+const maxRow=$('maxRow');
+for(let i=2;i<=9;i++){
+  const b=document.createElement('button');
+  b.className='chip'+(i===3?' sel':''); b.textContent='تا '+fa(i);
+  b.onclick=()=>{G.max=i; [...maxRow.children].forEach(c=>c.classList.remove('sel')); b.classList.add('sel'); blip(600,.05);};
+  maxRow.appendChild(b);
+}
+const sndOn=$('sndOn'), sndOff=$('sndOff');
+sndOn.classList.add('sel');
+sndOn.onclick=()=>{G.sound=true; sndOn.classList.add('sel'); sndOff.classList.remove('sel');};
+sndOff.onclick=()=>{G.sound=false; sndOff.classList.add('sel'); sndOn.classList.remove('sel');};
+document.querySelectorAll('.gamebtn').forEach(b=>b.onclick=()=>startGame(b.dataset.g));
+
+/* ================= صوت ================= */
+let actx;
+function blip(f,d){ if(!G.sound) return; try{
+  actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=actx.createOscillator(), g=actx.createGain();
+  o.frequency.value=f; o.type='sine'; g.gain.value=.18;
+  o.connect(g); g.connect(actx.destination); o.start();
+  g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d+0.05); o.stop(actx.currentTime+d+0.06);
+}catch(e){} }
+function goodSound(){ [660,880,1180].forEach((f,i)=>setTimeout(()=>blip(f,.12),i*90)); }
+function badSound(){ blip(220,.18); setTimeout(()=>blip(160,.22),140); }
+function winSound(){ [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>blip(f,.16),i*130)); }
+
+/* ================= کانفتی ================= */
+const cv=$('confetti'), cx=cv.getContext('2d'); let parts=[];
+function fit(){ cv.width=innerWidth; cv.height=innerHeight; } addEventListener('resize',fit); fit();
+function burst(n){
+  const colors=['#ff5f8f','#7b5cff','#00c2a8','#ffb020','#12a0ff','#22c55e'];
+  for(let i=0;i<n;i++) parts.push({
+    x:innerWidth/2+(Math.random()-.5)*300, y:innerHeight*0.35,
+    vx:(Math.random()-.5)*9, vy:-6-Math.random()*8, g:.28,
+    s:5+Math.random()*7, r:Math.random()*Math.PI, vr:(Math.random()-.5)*.3,
+    c:colors[Math.floor(Math.random()*colors.length)], life:1
+  });
+}
+(function loop(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(p=>p.life>0);
+  parts.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.vy+=p.g; p.r+=p.vr; p.life-=.008;
+    cx.save(); cx.translate(p.x,p.y); cx.rotate(p.r); cx.globalAlpha=Math.max(p.life,0);
+    cx.fillStyle=p.c; cx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6); cx.restore();
+  });
+  requestAnimationFrame(loop);
+})();
+
+/* ================= تایمرها ================= */
+const timers=[];
+function stopTimers(){ while(timers.length){ const t=timers.pop(); clearTimeout(t.id); clearInterval(t.iv); } }
+function later(fn,ms){ const t={id:setTimeout(fn,ms)}; timers.push(t); return t; }
+
+/* ================= صفحه‌کلید مشترک ================= */
+function buildPad(el,onKey){
+  el.innerHTML='';
+  ['۱','۲','۳','۴','۵','۶','۷','۸','۹',' پاک ','۰',' ✓ '].forEach(k=>{
+    const b=document.createElement('button');
+    b.className='key'+(k===' ✓ '?' ok':(k===' پاک '?' warn':''));
+    b.textContent=k;
+    b.onclick=()=>onKey(k.trim());
+    el.appendChild(b);
+  });
+}
+function keyboard(onKey){
+  document.addEventListener('keydown',e=>{
+    if(G.game===null) return;
+    const quizActive=!$('scr-quiz').classList.contains('hidden') || !$('scr-rocket').classList.contains('hidden');
+    if(!quizActive) return;
+    if(e.key>='0'&&e.key<='9') onKey('۰۱۲۳۴۵۶۷۸۹'[+e.key]);
+    else if(e.key==='Enter') onKey('✓');
+    else if(e.key==='Backspace') onKey('پاک');
+  });
+}
+keyboard(k=>{ // به بازی فعال وصل می‌شود
+  if(G.keyHandler) G.keyHandler(k);
+});
+
+/* ================= سوال مشترک (دک وید) ================= */
+function makeDeck(){
+  const combos=[]; for(let b=1;b<=9;b++) combos.push({a:G.max,b:b,ans:G.max*b});
+  return shuffle(combos);
+}
+
+/* ================= ۱) بازی سوالی ================= */
+const quiz={idx:0,total:10,score:0,streak:0,best:0,q:null,typed:'',locked:false,deck:null,timer:null};
+function quizNext(){
+  if(quiz.idx>=quiz.total){ quizFinish(); return; }
+  clearTimeout(quiz.timer);
+  quiz.idx++; quiz.typed=''; quiz.locked=false;
+  blip(440,.06);
+  $('msg').innerHTML=''; quizRender();
+  $('qCount').textContent='سوال '+fa(quiz.idx+1);
+  $('score').textContent='✅ '+fa(quiz.score);
+  $('streak').textContent='🔥 '+fa(quiz.streak);
+  $('prog').style.width=Math.round(quiz.idx/quiz.total*100)+'%';
+  if(!quiz.deck||!quiz.deck.length) quiz.deck=makeDeck();
+  quiz.q=quiz.deck.pop();
+  const el=$('question');
+  el.textContent=fa(quiz.q.a)+' × '+fa(quiz.q.b)+' = ؟';
+  el.style.animation='none'; void el.offsetWidth; el.style.animation='';
+}
+function quizRender(){
+  const box=$('answerBox'); box.className='answerbox';
+  box.textContent=quiz.typed?fa(quiz.typed):'؟';
+}
+function quizPress(k){
+  if(quiz.locked) return;
+  if(k==='✓'){ quizSubmit(); return; }
+  if(k==='پاک') quiz.typed='';
+  else if(quiz.typed.length<3) quiz.typed+=k;
+  quizRender(); blip(700,.03);
+}
+function quizSubmit(){
+  if(quiz.locked||!quiz.typed) return;
+  quiz.locked=true;
+  const box=$('answerBox'), msg=$('msg');
+  const got=faToNum(quiz.typed), right=quiz.q.ans;
+  if(got===right){
+    quiz.score++; quiz.streak++; quiz.best=Math.max(quiz.best,quiz.streak);
+    box.classList.add('good'); box.textContent=fa(got);
+    const praise=['آفرین '+kidName()+'! 🎉',kidName()+'‌جان عالی بود! ⭐','درسته '+kidName()+'! 👏','ای جان '+kidName()+'! 🚀','دقیقاً درسته '+kidName()+' جان! 💚'];
+    msg.innerHTML='<span style="color:#0a8f7c">'+praise[Math.floor(Math.random()*praise.length)]+'</span>';
+    burst(60); goodSound();
+    quiz.timer=setTimeout(quizNext,950);
+  }else{
+    quiz.streak=0;
+    box.classList.add('bad'); box.textContent=fa(got);
+    msg.innerHTML='<span style="color:#d61f57">اشتباه شد '+kidName()+' جان 😕 جواب درستش اینه:</span>'+
+      '<span class="fix">'+fa(quiz.q.a)+' × '+fa(quiz.q.b)+' = '+fa(right)+'</span>';
+    badSound();
+    quiz.timer=setTimeout(quizNext,2600);
+  }
+  $('score').textContent='✅ '+fa(quiz.score);
+  $('streak').textContent='🔥 '+fa(quiz.streak);
+}
+buildPad($('pad'),quizPress);
+
+/* ================= ۲) موشک ضرب ================= */
+const rkt={i:0,total:9,score:0,q:null,typed:'',locked:false,deck:null,secs:15,iv:null};
+function rocketStart(){
+  show('scr-rocket');
+  rkt.i=0; rkt.score=0; rkt.deck=makeDeck();
+  clearInterval(rkt.iv);
+  rocketQuestion();
+}
+function rocketQuestion(){
+  if(rkt.i>=rkt.total){ rocketFinish(); return; }
+  rkt.i++; rkt.typed=''; rkt.locked=false;
+  rkt.q=rkt.deck.pop();
+  $('rScore').textContent='✅ '+fa(rkt.score);
+  $('rQuestion').textContent=fa(rkt.q.a)+' × '+fa(rkt.q.b)+' = ؟';
+  $('rAnswerBox').className='answerbox'; $('rAnswerBox').textContent='؟';
+  $('rMsg').innerHTML='';
+  // تایمر
+  rkt.secs=15;
+  $('rTimer').textContent='⏰ '+fa(rkt.secs);
+  $('rTimerBar').style.width='100%';
+  clearInterval(rkt.iv);
+  rkt.iv=setInterval(()=>{
+    rkt.secs--;
+    $('rTimer').textContent='⏰ '+fa(rkt.secs);
+    $('rTimerBar').style.width=(rkt.secs/15*100)+'%';
+    if(rkt.secs<=5) blip(300,.05);
+    if(rkt.secs<=0){ clearInterval(rkt.iv); rocketTimeout(); }
+  },1000);
+  timers.push({iv:rkt.iv});
+}
+function rocketRender(){
+  $('rAnswerBox').textContent=rkt.typed?fa(rkt.typed):'؟';
+}
+function rocketPress(k){
+  if(rkt.locked) return;
+  if(k==='✓'){ rocketSubmit(); return; }
+  if(k==='پاک') rkt.typed='';
+  else if(rkt.typed.length<3) rkt.typed+=k;
+  rocketRender(); blip(700,.03);
+}
+function rocketSubmit(){
+  if(rkt.locked||!rkt.typed) return;
+  rkt.locked=true; clearInterval(rkt.iv);
+  const box=$('rAnswerBox');
+  const got=faToNum(rkt.typed), right=rkt.q.ans;
+  if(got===right){
+    rkt.score++;
+    box.classList.add('good'); box.textContent=fa(got);
+    $('rMsg').innerHTML='<span style="color:#0a8f7c">آفرین '+kidName()+'! موشک داره بالا میره 🚀</span>';
+    const sky=$('sky'); sky.classList.add('launch');
+    $('rocketEl').style.bottom=(8 + rkt.i*(270/rkt.total))+'px';
+    goodSound();
+    later(()=>{ sky.classList.remove('launch'); rocketQuestion(); },1100);
+  }else{
+    box.classList.add('bad'); box.textContent=fa(got);
+    $('rMsg').innerHTML='<span style="color:#d61f57">اشتباه شد 🙈 جواب درستش:</span>'+
+      '<span class="fix">'+fa(rkt.q.a)+' × '+fa(rkt.q.b)+' = '+fa(right)+'</span>';
+    badSound();
+    later(rocketQuestion,2400);
+  }
+}
+function rocketTimeout(){
+  rkt.locked=true;
+  $('rAnswerBox').classList.add('bad');
+  $('rMsg').innerHTML='<span style="color:#d61f57">وقت تموم شد! ⏰ جواب درست:</span>'+
+    '<span class="fix">'+fa(rkt.q.a)+' × '+fa(rkt.q.b)+' = '+fa(rkt.q.ans)+'</span>';
+  badSound();
+  later(rocketQuestion,2400);
+}
+function rocketFinish(){
+  G.game='rocket'; G.back=rocketStart;
+  const p=rkt.score/rkt.total;
+  $('rocketEl').style.bottom='290px';
+  finishScreen(p,'موشک','🚀');
+}
+buildPad($('rPad'),rocketPress);
+
+/* ================= ۳) محور اعداد (خرگوش) ================= */
+const line={i:0,total:9,q:null,step:0};
+function lineStart(){
+  show('scr-line');
+  line.i=0; line.deck=makeDeck();
+  lineQuestion();
+}
+function lineQuestion(){
+  if(line.i>=line.total){
+    G.game='line'; G.back=lineStart;
+    finishScreen(1,'محور اعداد','🐰');
+    return;
+  }
+  line.i++; line.q=line.deck.pop(); line.step=0;
+  $('lCount').textContent='مرحله '+fa(line.i);
+  $('lQuestion').textContent=fa(line.q.a)+' × '+fa(line.q.b)+' = ؟';
+  $('lMsg').innerHTML='';
+  $('lNextBtn').classList.add('hidden');
+  $('hopBtn').disabled=false; $('autoBtn').disabled=false;
+  // بوم محور
+  const box=$('linebox');
+  box.querySelectorAll('.tick,.tnum,.hoplabel').forEach(e=>e.remove());
+  const maxV=line.q.ans, stepV=line.q.a;
+  const boxW=box.clientWidth||520;
+  const pos=v=>20 + (v/maxV)*(boxW-40);
+  $('hopper').style.left=pos(0)+'px';
+  for(let v=0;v<=maxV;v++){
+    const t=document.createElement('div'); t.className='tick'; t.style.left=pos(v)+'px'; box.appendChild(t);
+    if(v%stepV===0||v===maxV){
+      const n=document.createElement('div'); n.className='tnum'; n.textContent=fa(v); n.style.left=pos(v)+'px'; box.appendChild(n);
+    }
+  }
+  $('expl').innerHTML='هر پرش <b>'+fa(stepV)+' تا</b> می‌پرد. <b>'+fa(line.q.b)+' بار</b> بپر!';
+}
+function hopOnce(){
+  if(line.step>=line.q.b) return;
+  line.step++;
+  const box=$('linebox');
+  const maxV=line.q.ans, boxW=box.clientWidth||520;
+  const pos=v=>20+(v/maxV)*(boxW-40);
+  const h=$('hopper');
+  h.classList.remove('jump'); void h.offsetWidth; h.classList.add('jump');
+  h.style.left=pos(line.step*line.q.a)+'px';
+  blip(500+line.step*60,.07);
+  const lab=document.createElement('div'); lab.className='hoplabel';
+  lab.style.left=pos(line.step*line.q.a)+'px'; lab.textContent='+'+fa(line.q.a);
+  box.appendChild(lab);
+  $('expl').innerHTML=fa(line.step)+' بار پریدیم: <b>'+fa(line.step*line.q.a)+'</b>';
+  if(line.step>=line.q.b){
+    $('hopBtn').disabled=true; $('autoBtn').disabled=true;
+    $('lMsg').innerHTML='<span style="color:#0a8f7c">هورا! 🎉 '+fa(line.q.a)+' × '+fa(line.q.b)+' = <span style="direction:ltr">'+fa(line.q.ans)+'</span> '+kidName()+'!</span>';
+    $('lNextBtn').classList.remove('hidden');
+    burst(40); goodSound();
+  }
+}
+$('hopBtn').onclick=hopOnce;
+$('autoBtn').onclick=()=>{
+  $('autoBtn').disabled=true; $('hopBtn').disabled=true;
+  const t=setInterval(()=>{
+    if(line.step>=line.q.b || $('scr-line').classList.contains('hidden')){ clearInterval(t); return; }
+    hopOnce();
+  },650);
+  timers.push({id:t});
+};
+$('lNextBtn').onclick=lineQuestion;
+
+/* ================= ۴) شکار حباب ================= */
+const bub={i:0,total:9,score:0,q:null,time:60,iv:null};
+function bubblesStart(){
+  show('scr-bubbles');
+  bub.i=0; bub.score=0; bub.deck=makeDeck(); bub.time=60;
+  clearInterval(bub.iv);
+  bub.iv=setInterval(()=>{
+    bub.time--;
+    $('bTime').textContent='⏰ '+fa(bub.time);
+    if(bub.time<=0){ clearInterval(bub.iv); bubblesFinish(); }
+  },1000);
+  timers.push({iv:bub.iv});
+  bubbleQuestion();
+}
+function bubbleQuestion(){
+  if(bub.i>=bub.total || bub.time<=0){ bubblesFinish(); return; }
+  bub.i++;
+  const q=bub.deck.pop();
+  bub.q=q;
+  $('bCount').textContent='حباب '+fa(bub.i);
+  $('bScore').textContent='✅ '+fa(bub.score);
+  $('bQuestion').innerHTML=fa(q.a)+' × '+fa(q.b)+' = <span style="color:#ff5f8f">؟</span>';
+  $('bMsg').innerHTML='';
+  // ساخت حباب‌ها: جواب درست + ۳ انحرافی
+  const field=$('field');
+  field.querySelectorAll('.bub').forEach(b=>b.remove());
+  const wrong=new Set();
+  let guard=0;
+  while(wrong.size<3 && guard<60){
+    const cand=q.ans + (Math.floor(Math.random()*9)-4);
+    if(cand>0 && cand!==q.ans) wrong.add(cand);
+    guard++;
+  }
+  shuffle([q.ans,...wrong]).forEach((val,idx)=>{
+    const b=document.createElement('div');
+    b.className='bub';
+    const size=64+Math.random()*46;
+    const hue=Math.random()*360;
+    b.style.cssText='--bc:hsl('+hue+',80%,62%);width:'+size+'px;height:'+size+'px;font-size:'+(size*0.34)+'px;'+
+      'left:'+(8+idx*24+Math.random()*6)+'%;bottom:-'+(size+40)+'px;animation-duration:'+(6+Math.random()*3)+'s;animation-delay:'+(idx*0.7)+'s;';
+    b.textContent=fa(val);
+    b.onclick=()=>bubbleClick(b,val===q.ans);
+    field.appendChild(b);
+  });
+}
+function bubbleClick(b,correct){
+  if(b.classList.contains('pop')) return;
+  b.classList.add('pop');
+  if(correct){
+    bub.score++;
+    $('bScore').textContent='✅ '+fa(bub.score);
+    $('bMsg').innerHTML='<span style="color:#0a8f7c">آفرین '+kidName()+'! 🎉 '+fa(bub.q.a)+' × '+fa(bub.q.b)+' = '+fa(bub.q.ans)+'</span>';
+    burst(25); goodSound();
+    setTimeout(bubbleQuestion,900);
+  }else{
+    $('bMsg').innerHTML='<span style="color:#d61f57">این نبود! دوباره نگاه کن 👀</span>';
+    badSound();
+    setTimeout(()=>b.classList.remove('pop'),350);
+  }
+}
+function bubblesFinish(){
+  clearInterval(bub.iv);
+  G.game='bubbles'; G.back=bubblesStart;
+  finishScreen(bub.score/bub.total,'حباب','🫧');
+}
+
+/* ================= ۶) جدول ضرب اکتشافی ================= */
+const tab={found:0};
+function tableStart(){
+  show('scr-table');
+  tab.found=0;
+  $('tHead').textContent=fa(G.max);
+  $('tMsg').innerHTML='';
+  $('tCount').textContent='کشف‌شده: ۰ از ۹';
+  const t=$('ptable'); t.innerHTML='';
+  // سرستون
+  const hrow=document.createElement('tr');
+  hrow.appendChild(document.createElement('td'));
+  for(let b=1;b<=9;b++){
+    const th=document.createElement('td'); th.className='hd'; th.textContent='×'+fa(b); hrow.appendChild(th);
+  }
+  t.appendChild(hrow);
+  for(let a=1;a<=G.max;a++){
+    const r=document.createElement('tr');
+    const rh=document.createElement('td'); rh.className='hd'; rh.textContent=fa(a); r.appendChild(rh);
+    for(let b=1;b<=9;b++){
+      const c=document.createElement('td');
+      c.className='cell hiddenq'; c.dataset.ans=a*b;
+      c.textContent=fa(a*b);
+      c.onclick=()=>{
+        if(c.classList.contains('shown')) return;
+        c.classList.remove('hiddenq'); c.classList.add('shown');
+        tab.found++;
+        $('tCount').textContent='کشف‌شده: '+fa(tab.found)+' از ۹';
+        burst(12); goodSound();
+        $('tMsg').innerHTML='<span style="color:#0a8f7c">'+fa(a)+' × '+fa(b)+' = '+fa(a*b)+' 💚</span>';
+        if(tab.found>=9){
+          $('tMsg').innerHTML='<span style="color:#0a8f7c">هورا! کل جدول '+fa(G.max)+' رو کشف کردی '+kidName()+'! 🎉</span>';
+          burst(140); winSound();
+          finishScreen(1,'جدول ضرب','📖');
+        }
+      };
+      r.appendChild(c);
+    }
+    t.appendChild(r);
+  }
+}
+$('tHideBtn').onclick=()=>{
+  tab.found=0;
+  $('ptable').querySelectorAll('td.cell').forEach(c=>{c.classList.remove('shown'); c.classList.add('hiddenq');});
+  $('tCount').textContent='کشف‌شده: ۰ از ۹';
+  $('tMsg').innerHTML='';
+};
+
+/* ================= ۷) باغ سبزی ================= */
+const gar={i:0,total:9,score:0,q:null,typed:'',locked:false,deck:null,timer:null};
+const sprouts=['🌱','🌷','🌼','🌻','🌸','🌺','🍀','🌵','🎋'];
+function gardenStart(){
+  show('scr-garden');
+  gar.i=0; gar.score=0; gar.deck=makeDeck(); gar.typed='';
+  const g=$('garden');
+  g.querySelectorAll('.pot').forEach(p=>p.remove());
+  $('gMsg').innerHTML='';
+  gardenQuestion();
+}
+function gardenPot(slot){
+  const pot=document.createElement('div');
+  pot.className='pot'; pot.id='pot-'+slot;
+  pot.style.left=(6+slot*10.2)+'%';
+  pot.innerHTML='<div class="sprout" id="sp-'+slot+'">'+sprouts[slot]+'</div><div class="num" id="pn-'+slot+'"></div>';
+  $('garden').appendChild(pot);
+  return pot;
+}
+function gardenQuestion(){
+  if(gar.i>=gar.total){
+    G.game='garden'; G.back=gardenStart;
+    finishScreen(1,'باغ سبزی','🌻');
+    return;
+  }
+  gar.i++; gar.typed=''; gar.locked=false;
+  gar.q=gar.deck.pop();
+  $('gCount').textContent='گل '+fa(gar.i)+' از '+fa(gar.total);
+  $('gScore').textContent='🌻 '+fa(gar.score);
+  $('gTitle').innerHTML='جواب درست بد، یه گل تو باغ می‌روید! 🌱';
+  $('gQuestion').textContent=fa(gar.q.a)+' × '+fa(gar.q.b)+' = ؟';
+  $('gAnswerBox').className='answerbox'; $('gAnswerBox').textContent='؟';
+  $('gMsg').innerHTML='';
+}
+function gardenRender(){
+  $('gAnswerBox').textContent=gar.typed?fa(gar.typed):'؟';
+}
+function gardenPress(k){
+  if(gar.locked) return;
+  if(k==='✓'){ gardenSubmit(); return; }
+  if(k==='پاک') gar.typed='';
+  else if(gar.typed.length<3) gar.typed+=k;
+  gardenRender(); blip(700,.03);
+}
+function gardenSubmit(){
+  if(gar.locked||!gar.typed) return;
+  gar.locked=true;
+  const box=$('gAnswerBox');
+  const got=faToNum(gar.typed), right=gar.q.ans;
+  if(got===right){
+    gar.score++;
+    box.classList.add('good'); box.textContent=fa(got);
+    $('gScore').textContent='🌻 '+fa(gar.score);
+    $('gMsg').innerHTML='<span style="color:#0a8f7c">آفرین '+kidName()+'! یه گل سبز شد 🌻</span>';
+    const pot=gardenPot(gar.i-1);
+    pot.querySelector('#pn-'+(gar.i-1)).textContent=fa(gar.q.a)+'×'+fa(gar.q.b)+'='+fa(right);
+    requestAnimationFrame(()=>pot.classList.add('grown'));
+    burst(30); goodSound();
+    gar.timer=setTimeout(gardenQuestion,1400);
+  }else{
+    box.classList.add('bad'); box.textContent=fa(got);
+    $('gMsg').innerHTML='<span style="color:#d61f57">اشتباه شد 🌧 جواب درستش:</span>'+
+      '<span class="fix">'+fa(gar.q.a)+' × '+fa(gar.q.b)+' = '+fa(right)+'</span>';
+    badSound();
+    gar.timer=setTimeout(gardenQuestion,2600);
+  }
+}
+buildPad($('gPad'),gardenPress);
+
+/* ================= ۵) حافظه جفت ================= */
+const mem={pairs:0,moves:0,open:[],lock:false,done:0};
+function memoryStart(){
+  show('scr-memory');
+  mem.pairs=0; mem.moves=0; mem.open=[]; mem.lock=false; mem.done=0;
+  $('mMoves').textContent='حرکت: ۰';
+  $('mPairs').textContent='جفت‌ها: ۰ از ۶';
+  $('mMsg').innerHTML='';
+  $('mAgain').classList.add('hidden');
+  // ۶ جفت: سوال + جوابش
+  const deck=shuffle(makeDeck()).slice(0,6);
+  const cards=[];
+  deck.forEach(q=>{
+    cards.push({t:'q',v:fa(q.a)+' × '+fa(q.b),pair:q.a+'x'+q.b});
+    cards.push({t:'a',v:fa(q.ans),pair:q.a+'x'+q.b});
+  });
+  shuffle(cards);
+  const grid=$('memgrid'); grid.innerHTML='';
+  cards.forEach(c=>{
+    const d=document.createElement('div');
+    d.className='mcard'; d.dataset.pair=c.pair;
+    d.innerHTML='<div class="inner"><div class="face front">❓</div><div class="face back">'+c.v+'</div></div>';
+    d.onclick=()=>memFlip(d);
+    grid.appendChild(d);
+  });
+}
+function memFlip(d){
+  if(mem.lock||d.classList.contains('flip')) return;
+  d.classList.add('flip'); blip(600,.05);
+  mem.open.push(d);
+  if(mem.open.length===2){
+    mem.moves++;
+    $('mMoves').textContent='حرکت: '+fa(mem.moves);
+    const [a,b]=mem.open;
+    if(a.dataset.pair===b.dataset.pair){
+      mem.done++; mem.open=[];
+      a.classList.add('done'); b.classList.add('done');
+      $('mPairs').textContent='جفت‌ها: '+fa(mem.done)+' از ۶';
+      burst(30); goodSound();
+      const q=a.querySelector('.back').textContent;
+      $('mMsg').innerHTML='<span style="color:#0a8f7c">جفتشو پیدا کردی '+kidName()+'! 💚</span>';
+      if(mem.done>=6) memoryFinish();
+    }else{
+      mem.lock=true;
+      setTimeout(()=>{ a.classList.remove('flip'); b.classList.remove('flip'); mem.open=[]; mem.lock=false; badSound(); },900);
+    }
+  }
+}
+function memoryFinish(){
+  G.game='memory'; G.back=memoryStart;
+  const stars=mem.moves<=8?5:mem.moves<=11?4:mem.moves<=15?3:2;
+  $('medal').textContent='🧠';
+  $('doneTitle').textContent='آفرین '+kidName()+'! همه جفت‌ها رو پیدا کردی! 🎉';
+  $('stars').innerHTML=Array.from({length:stars},(_,i)=>'<span style="animation-delay:'+(i*.12)+'s">⭐</span>').join('');
+  $('doneText').textContent=kidName()+'‌جان با '+fa(mem.moves)+' حرکت همه ۶ جفت رو پیدا کردی!';
+  show('scr-done');
+  burst(160); winSound();
+}
+$('mAgain').onclick=memoryStart;
+
+/* ================= پایان مشترک ================= */
+function finishScreen(p,gameName,emoji){
+  const stars=p>=.9?5:p>=.75?4:p>=.6?3:p>=.4?2:1;
+  $('medal').textContent=p>=.9?'🏆':p>=.7?'🥇':p>=.5?'🥈':'🌱';
+  $('doneTitle').textContent=p>=.9?'فوق‌العاده بودی '+kidName()+'! 🏆':p>=.7?'خیلی خوب بود '+kidName()+' جان! 🌟':p>=.5?'خوب پیش رفتی '+kidName()+'! 💪':'بیشتر تمرین کنیم '+kidName()+' جان! 🌱';
+  $('stars').innerHTML=Array.from({length:stars},(_,i)=>'<span style="animation-delay:'+(i*.12)+'s">⭐</span>').join('');
+  $('doneText').textContent=kidName()+' جان، بازی '+gameName+' تموم شد! '+(p>=.7?'معلم واقعاً بهت افتخار می‌کنه! 😍':'دفعه بعد حتماً بهتر می‌شه! 💪');
+  show('scr-done');
+  if(p>=.7){ burst(160); winSound(); }
+}
+
+/* ================= کیبورد به بازی فعال ================= */
+G.keyHandler=null;
+const origQuizPress=quizPress, origRocketPress=rocketPress;
+document.addEventListener('keydown',e=>{
+  if(!$('scr-quiz').classList.contains('hidden')) G.keyHandler=quizPress;
+  else if(!$('scr-rocket').classList.contains('hidden')) G.keyHandler=rocketPress;
+  else return;
+  if(e.key>='0'&&e.key<='9') G.keyHandler('۰۱۲۳۴۵۶۷۸۹'[+e.key]);
+  else if(e.key==='Enter') G.keyHandler('✓');
+  else if(e.key==='Backspace') G.keyHandler('پاک');
+});
+
+/* ================= شروع بازی‌ها ================= */
+function startGame(g){
+  stopTimers();
+  G.game=g;
+  if(g==='quiz'){
+    G.back=()=>startGame('quiz');
+    show('scr-quiz');
+    quiz.idx=0; quiz.score=0; quiz.streak=0; quiz.best=0; quiz.deck=null; quiz.typed='';
+    quizNext();
+  }
+  else if(g==='rocket') rocketStart();
+  else if(g==='line') lineStart();
+  else if(g==='bubbles') bubblesStart();
+  else if(g==='memory') memoryStart();
+  else if(g==='table') tableStart();
+  else if(g==='garden') gardenStart();
+}
+show('menuScreen');
+</script>
+</body>
+</html>
