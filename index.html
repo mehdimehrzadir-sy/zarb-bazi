@@ -448,13 +448,13 @@ function toJalali(gy,gm,gd){
   try{
     const parts=new Intl.DateTimeFormat('en-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date(gy,gm-1,gd));
     const get=t=>+(parts.find(p=>p.type===t)||{}).value;
-    return [get('year'),get('month'),get('day')];
+    return [get('day'),get('month'),get('year')]; // روز، ماه، سال — مثل ترتیب خوانده‌شدن در تقویم ایران
   }catch(e){ return null; }
 }
 function faDate(d){
   d=d||new Date();
   const j=toJalali(d.getFullYear(),d.getMonth()+1,d.getDate());
-  if(j) return fa(j[2])+'/'+fa(j[1])+'/'+fa(j[0]);
+  if(j) return fa(j[0])+'/'+fa(j[1])+'/'+fa(j[2]);
   return fa(d.getDate())+'/'+fa(d.getMonth()+1)+'/'+fa(d.getFullYear());
 }
 
