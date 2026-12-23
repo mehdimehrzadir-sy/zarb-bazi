@@ -219,6 +219,11 @@
     </div>
     <div class="label">درس‌ت تا عدد چند پیش رفته؟</div>
     <div class="row" id="maxRow"></div>
+    <div class="label" style="margin-top:10px">حالت سوال‌ها</div>
+    <div class="row">
+      <button class="chip ghost sel" id="modeAll">تا عدد <span id="modeNum">۳</span> (جدول‌های ۱ تا <span id="modeNum2">۳</span>)</button>
+      <button class="chip ghost" id="modeRow">فقط عدد <span id="modeNum3">۳</span></button>
+    </div>
     <div class="label">🔊 صدا</div>
     <div class="row">
       <button class="chip ghost" id="sndOn">روشن</button>
@@ -424,7 +429,7 @@ const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 const faToNum=s=>+String(s).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
-const G={max:3, sound:true, game:null, back:null};
+const G={max:3, mode:'all', sound:true, game:null, back:null};
 const screens=['menuScreen','scr-quiz','scr-rocket','scr-line','scr-bubbles','scr-memory','scr-table','scr-garden','scr-stats','scr-done'];
 function show(id){
   screens.forEach(s=>$(s).classList.toggle('hidden', s!==id));
@@ -439,9 +444,16 @@ const maxRow=$('maxRow');
 for(let i=2;i<=9;i++){
   const b=document.createElement('button');
   b.className='chip'+(i===3?' sel':''); b.textContent='تا '+fa(i);
-  b.onclick=()=>{G.max=i; [...maxRow.children].forEach(c=>c.classList.remove('sel')); b.classList.add('sel'); blip(600,.05);};
+  b.onclick=()=>{
+    G.max=i; [...maxRow.children].forEach(c=>c.classList.remove('sel')); b.classList.add('sel');
+    $('modeNum').textContent=fa(i); $('modeNum2').textContent=fa(i); $('modeNum3').textContent=fa(i);
+    blip(600,.05);
+  };
   maxRow.appendChild(b);
 }
+const modeAll=$('modeAll'), modeRow=$('modeRow');
+modeAll.onclick=()=>{G.mode='all'; modeAll.classList.add('sel'); modeRow.classList.remove('sel'); blip(600,.05);};
+modeRow.onclick=()=>{G.mode='row'; modeRow.classList.add('sel'); modeAll.classList.remove('sel'); blip(600,.05);};
 const sndOn=$('sndOn'), sndOff=$('sndOff');
 sndOn.classList.add('sel');
 sndOn.onclick=()=>{G.sound=true; sndOn.classList.add('sel'); sndOff.classList.remove('sel');};
@@ -516,8 +528,19 @@ keyboard(k=>{ // به بازی فعال وصل می‌شود
 
 /* ================= سوال مشترک (دک وید) ================= */
 function makeDeck(){
-  const combos=[]; for(let b=1;b<=9;b++) combos.push({a:G.max,b:b,ans:G.max*b});
+  const combos=[];
+  if(G.mode==='row'){
+    // فقط عدد N: مثلاً «فقط ۳» => ۱×۳، ۲×۳، …، ۹×۳
+    for(let a=1;a<=9;a++) combos.push({a:a,b:G.max,ans:a*G.max});
+  }else{
+    // تا عدد N: جدول‌های ۱ تا N، یعنی ۱×۱ … ۹×N (مثل ۷×۲ یا ۸×۳ هم می‌آید)
+    for(let b=1;b<=G.max;b++) for(let a=1;a<=9;a++) combos.push({a:a,b:b,ans:a*b});
+  }
   return shuffle(combos);
+}
+// تعداد سوال هر دور (حداکثر ۹ سوال)
+function deckTotal(){
+  return 9;
 }
 
 /* ================= آمار پیشرفت ================= */
@@ -562,7 +585,7 @@ $('clearStats').onclick=()=>{
 };
 
 /* ================= ۱) بازی سوالی ================= */
-const quiz={idx:0,total:10,score:0,streak:0,best:0,q:null,typed:'',locked:false,deck:null,timer:null,t0:0,mistakes:[],retry:[]};
+const quiz={idx:0,total:9,score:0,streak:0,best:0,q:null,typed:'',locked:false,deck:null,timer:null,t0:0,mistakes:[],retry:[]};
 function quizPickQuestion(){
   // تمرین ضعیف‌ها: سوال‌های اشتباه‌شده دوبار می‌آین، و اگر تمام شد، تکرارشون کن
   if(quiz.retry.length){ return quiz.retry.pop(); }
@@ -575,7 +598,7 @@ function quizNext(){
   quiz.idx++; quiz.typed=''; quiz.locked=false; quiz.t0=Date.now();
   blip(440,.06);
   $('msg').innerHTML=''; quizRender();
-  $('qCount').textContent='سوال '+fa(quiz.idx)+' / '+fa(quiz.total);
+  if(quiz.idx<=quiz.total) $('qCount').textContent='سوال '+fa(quiz.idx)+' / '+fa(quiz.total);
   $('score').textContent='✅ '+fa(quiz.score);
   $('streak').textContent='🔥 '+fa(quiz.streak);
   $('prog').style.width=Math.round(Math.min(quiz.idx,quiz.total)/quiz.total*100)+'%';
@@ -644,7 +667,7 @@ buildPad($('pad'),quizPress);
 const rkt={i:0,total:9,score:0,q:null,typed:'',locked:false,deck:null,secs:15,iv:null};
 function rocketStart(){
   show('scr-rocket');
-  rkt.i=0; rkt.score=0; rkt.deck=makeDeck();
+  rkt.i=0; rkt.score=0; rkt.total=deckTotal(); rkt.deck=makeDeck();
   clearInterval(rkt.iv);
   rocketQuestion();
 }
@@ -721,7 +744,7 @@ buildPad($('rPad'),rocketPress);
 const line={i:0,total:9,q:null,step:0};
 function lineStart(){
   show('scr-line');
-  line.i=0; line.deck=makeDeck();
+  line.i=0; line.total=deckTotal(); line.deck=makeDeck();
   lineQuestion();
 }
 function lineQuestion(){
@@ -787,7 +810,7 @@ $('lNextBtn').onclick=lineQuestion;
 const bub={i:0,total:9,score:0,q:null,time:60,iv:null};
 function bubblesStart(){
   show('scr-bubbles');
-  bub.i=0; bub.score=0; bub.deck=makeDeck(); bub.time=60;
+  bub.i=0; bub.score=0; bub.total=deckTotal(); bub.deck=makeDeck(); bub.time=60;
   clearInterval(bub.iv);
   bub.iv=setInterval(()=>{
     bub.time--;
@@ -800,7 +823,7 @@ function bubblesStart(){
 function bubbleQuestion(){
   if(bub.i>=bub.total || bub.time<=0){ bubblesFinish(); return; }
   bub.i++;
-  const q=bub.deck.pop();
+  const q=bub.deck.pop()||{a:1,b:1,ans:1};
   bub.q=q;
   $('bCount').textContent='حباب '+fa(bub.i);
   $('bScore').textContent='✅ '+fa(bub.score);
@@ -856,19 +879,23 @@ function tableStart(){
   tab.found=0;
   $('tHead').textContent=fa(G.max);
   $('tMsg').innerHTML='';
-  $('tCount').textContent='کشف‌شده: ۰ از ۹';
+  const rowMode=(G.mode==='row');
+  const cols=rowMode?9:G.max;                 // «فقط N» یک ردیف با ۹ ستون، «تا N» جدول‌های ۱ تا N
+  const rows=rowMode?1:9;                     // ردیف‌ها: همه اعداد ۱ تا ۹
+  const cells=rowMode?9:9*G.max;
+  $('tCount').textContent='کشف‌شده: '+fa(0)+' از '+fa(cells);
   const t=$('ptable'); t.innerHTML='';
   // سرستون
   const hrow=document.createElement('tr');
   hrow.appendChild(document.createElement('td'));
-  for(let b=1;b<=9;b++){
+  for(let b=1;b<=cols;b++){
     const th=document.createElement('td'); th.className='hd'; th.textContent='×'+fa(b); hrow.appendChild(th);
   }
   t.appendChild(hrow);
-  for(let a=1;a<=G.max;a++){
+  for(let a=1;a<=rows;a++){
     const r=document.createElement('tr');
     const rh=document.createElement('td'); rh.className='hd'; rh.textContent=fa(a); r.appendChild(rh);
-    for(let b=1;b<=9;b++){
+    for(let b=1;b<=cols;b++){
       const c=document.createElement('td');
       c.className='cell hiddenq'; c.dataset.ans=a*b;
       c.textContent=fa(a*b);
@@ -876,10 +903,10 @@ function tableStart(){
         if(c.classList.contains('shown')) return;
         c.classList.remove('hiddenq'); c.classList.add('shown');
         tab.found++;
-        $('tCount').textContent='کشف‌شده: '+fa(tab.found)+' از ۹';
+        $('tCount').textContent='کشف‌شده: '+fa(tab.found)+' از '+fa(cells);
         burst(12); goodSound();
         $('tMsg').innerHTML='<span style="color:#0a8f7c">'+fa(a)+' × '+fa(b)+' = '+fa(a*b)+' 💚</span>';
-        if(tab.found>=9){
+        if(tab.found>=cells){
           $('tMsg').innerHTML='<span style="color:#0a8f7c">هورا! کل جدول '+fa(G.max)+' رو کشف کردی '+kidName()+'! 🎉</span>';
           burst(140); winSound();
           finishScreen(1,'جدول ضرب','📖');
@@ -902,7 +929,7 @@ const gar={i:0,total:9,score:0,q:null,typed:'',locked:false,deck:null,timer:null
 const sprouts=['🌱','🌷','🌼','🌻','🌸','🌺','🍀','🌵','🎋'];
 function gardenStart(){
   show('scr-garden');
-  gar.i=0; gar.score=0; gar.deck=makeDeck(); gar.typed='';
+  gar.i=0; gar.score=0; gar.total=deckTotal(); gar.deck=makeDeck(); gar.typed='';
   const g=$('garden');
   g.querySelectorAll('.pot').forEach(p=>p.remove());
   $('gMsg').innerHTML='';
@@ -1057,7 +1084,7 @@ function startGame(g){
     G.back=()=>startGame('quiz');
     show('scr-quiz');
     quiz.idx=0; quiz.score=0; quiz.streak=0; quiz.best=0; quiz.deck=null; quiz.typed='';
-    quiz.mistakes=[]; quiz.retry=[];
+    quiz.mistakes=[]; quiz.retry=[]; quiz.total=deckTotal();
     quizNext();
   }
   else if(g==='rocket') rocketStart();
