@@ -512,18 +512,16 @@ function buildPad(el,onKey){
     el.appendChild(b);
   });
 }
-function keyboard(onKey){
-  document.addEventListener('keydown',e=>{
-    if(G.game===null) return;
-    const quizActive=!$('scr-quiz').classList.contains('hidden') || !$('scr-rocket').classList.contains('hidden');
-    if(!quizActive) return;
-    if(e.key>='0'&&e.key<='9') onKey('۰۱۲۳۴۵۶۷۸۹'[+e.key]);
-    else if(e.key==='Enter') onKey('✓');
-    else if(e.key==='Backspace') onKey('پاک');
-  });
+/* ================= دکمه‌های بازی فعال (کیبورد) ================= */
+function pressHandler(k){
+  if(!$('scr-quiz').classList.contains('hidden')) return quizPress(k);
+  if(!$('scr-rocket').classList.contains('hidden')) return rocketPress(k);
+  return;
 }
-keyboard(k=>{ // به بازی فعال وصل می‌شود
-  if(G.keyHandler) G.keyHandler(k);
+document.addEventListener('keydown',e=>{
+  if(e.key>='0'&&e.key<='9') pressHandler('۰۱۲۳۴۵۶۷۸۹'[+e.key]);
+  else if(e.key==='Enter') pressHandler('✓');
+  else if(e.key==='Backspace') pressHandler('پاک');
 });
 
 /* ================= سوال مشترک (دک وید) ================= */
@@ -534,13 +532,14 @@ function makeDeck(){
     for(let a=1;a<=9;a++) combos.push({a:a,b:G.max,ans:a*G.max});
   }else{
     // تا عدد N: جدول‌های ۱ تا N، یعنی ۱×۱ … ۹×N (مثل ۷×۲ یا ۸×۳ هم می‌آید)
-    for(let b=1;b<=G.max;b++) for(let a=1;a<=9;a++) combos.push({a:a,b:b,ans:a*b});
+    // جابه‌جایی‌ها یکی حساب می‌شن: ۲×۳ و ۳×۲ فقط یکی‌شون میاد
+    for(let b=1;b<=G.max;b++) for(let a=b;a<=9;a++) combos.push({a:a,b:b,ans:a*b});
   }
   return shuffle(combos);
 }
-// تعداد سوال هر دور (حداکثر ۹ سوال)
+// تعداد سوال هر دور
 function deckTotal(){
-  return 9;
+  return G.mode==='row'?9:Math.min(9,G.max*(G.max+1)/2);
 }
 
 /* ================= آمار پیشرفت ================= */
@@ -557,8 +556,11 @@ function recordAnswer(st,a,b,ok,secs){
   st.games++;
   if(ok){ st.correct++; st.secs+=(secs||0); } else st.wrong++;
   const k=a+'×'+b;
-  if(!ok){ st.miss[k]={n:(st.miss[k]?st.miss[k].n:0)+1,a:a,b:b,fixed:false}; }
-  else if(st.miss[k]){ st.miss[k].fixed=true; if(st.miss[k].fixedCount===undefined) st.miss[k].fixedCount=0; }
+  if(!ok){ st.miss[k]={n:(st.miss[k]?st.miss[k].n:0)+1,a:a,b:b,fixes:0}; }
+  else if(st.miss[k]){
+    st.miss[k].fixes=(st.miss[k].fixes||0)+1;
+    if(st.miss[k].fixes>=2) delete st.miss[k]; // دو بار درست => از لیست سخت‌ها پاک می‌شه
+  }
   saveStats(st);
 }
 function renderStats(){
@@ -569,12 +571,11 @@ function renderStats(){
   $('pGames').textContent=fa(st.games);
   $('pAcc').textContent=total?fa(acc)+'٪':'—';
   $('pAvg').textContent=st.correct?fa(avg.toFixed(1))+' ثانیه':'—';
-  $('pLast').textContent=st.last||'—';
-  // هر ضربی که حتی یک بار اشتباه شده، نمایش داده می‌شه؛ با ۳ جواب درست درستِ درست پاک می‌شه
-  const miss=Object.values(st.miss).filter(m=>!m.fixed).sort((x,y)=>y.n-x.n);
+  $('pLast').textContent=st.last?fa(st.last.split('-')[2])+'/'+fa(st.last.split('-')[1])+'/'+fa(st.last.split('-')[0]):'—';
+  const miss=Object.values(st.miss).sort((x,y)=>y.n-x.n);
   $('pMissBox').classList.toggle('hidden',!miss.length);
   $('pMissTitle').textContent=miss.length?'💪 این ضرب‌ها رو بیشتر تمرین کن:':'🎉 هیچ ضرب سختی نداری!';
-  $('pMiss').innerHTML=miss.slice(0,9).map(m=>'<span class="misschip'+(m.fixed?' soft':'')+'">'+fa(m.a)+' × '+fa(m.b)+' <small>('+fa(m.n)+' بار)</small></span>').join('');
+  $('pMiss').innerHTML=miss.slice(0,9).map(m=>'<span class="misschip">'+fa(m.a)+' × '+fa(m.b)+' <small>('+fa(m.n)+' بار)</small></span>').join('');
 }
 function showStats(){ stopTimers(); renderStats(); show('scr-stats'); }
 $('statsBtn').onclick=showStats;
@@ -627,6 +628,9 @@ function quizSubmit(){
   const ok=got===right;
   recordAnswer(loadStats(),quiz.q.a,quiz.q.b,ok,secs);
   if(ok){
+    if(quiz.retry.length && quiz.retry.some(r=>r.a===quiz.q.a&&r.b===quiz.q.b)){
+      quiz.total++; // سوال تمرینی اضافه شمرده می‌شه
+    }
     quiz.score++; quiz.streak++; quiz.best=Math.max(quiz.best,quiz.streak);
     box.classList.add('good'); box.textContent=fa(got);
     const praise=['آفرین '+kidName()+'! 🎉',kidName()+'‌جان عالی بود! ⭐','درسته '+kidName()+'! 👏','ای جان '+kidName()+'! 🚀','دقیقاً درسته '+kidName()+' جان! 💚'];
@@ -649,7 +653,7 @@ function quizSubmit(){
 }
 function quizFinish(){
   G.game='quiz'; G.back=()=>startGame('quiz');
-  const p=quiz.total?quiz.score/quiz.total:0;
+  const p=quiz.total?Math.min(1,quiz.score/quiz.total):0;
   const uniqMiss=[...new Set(quiz.mistakes.map(m=>m.a+'×'+m.b))];
   if(uniqMiss.length){
     $('doneText').innerHTML=kidName()+' جان، بازی سوالی تموم شد! '+
@@ -810,7 +814,8 @@ $('lNextBtn').onclick=lineQuestion;
 const bub={i:0,total:9,score:0,q:null,time:60,iv:null};
 function bubblesStart(){
   show('scr-bubbles');
-  bub.i=0; bub.score=0; bub.total=deckTotal(); bub.deck=makeDeck(); bub.time=60;
+  bub.i=0; bub.score=0; bub.total=deckTotal(); bub.deck=makeDeck(); bub.time=90;
+  $('bTime').textContent='⏰ '+fa(bub.time);
   clearInterval(bub.iv);
   bub.iv=setInterval(()=>{
     bub.time--;
@@ -852,7 +857,7 @@ function bubbleQuestion(){
   });
 }
 function bubbleClick(b,correct){
-  if(b.classList.contains('pop')) return;
+  if(b.classList.contains('pop') || bub.time<=0) return;
   b.classList.add('pop');
   if(correct){
     bub.score++;
@@ -919,8 +924,9 @@ function tableStart(){
 }
 $('tHideBtn').onclick=()=>{
   tab.found=0;
+  const cells=$('ptable').querySelectorAll('td.cell').length;
   $('ptable').querySelectorAll('td.cell').forEach(c=>{c.classList.remove('shown'); c.classList.add('hiddenq');});
-  $('tCount').textContent='کشف‌شده: ۰ از ۹';
+  $('tCount').textContent='کشف‌شده: ۰ از '+fa(cells);
   $('tMsg').innerHTML='';
 };
 
@@ -1063,18 +1069,6 @@ function finishScreen(p,gameName,emoji){
   show('scr-done');
   if(p>=.7){ burst(160); winSound(); }
 }
-
-/* ================= کیبورد به بازی فعال ================= */
-G.keyHandler=null;
-const origQuizPress=quizPress, origRocketPress=rocketPress;
-document.addEventListener('keydown',e=>{
-  if(!$('scr-quiz').classList.contains('hidden')) G.keyHandler=quizPress;
-  else if(!$('scr-rocket').classList.contains('hidden')) G.keyHandler=rocketPress;
-  else return;
-  if(e.key>='0'&&e.key<='9') G.keyHandler('۰۱۲۳۴۵۶۷۸۹'[+e.key]);
-  else if(e.key==='Enter') G.keyHandler('✓');
-  else if(e.key==='Backspace') G.keyHandler('پاک');
-});
 
 /* ================= شروع بازی‌ها ================= */
 function startGame(g){
