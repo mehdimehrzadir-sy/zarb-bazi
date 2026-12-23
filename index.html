@@ -178,6 +178,16 @@
     border:none; border-radius:12px; padding:8px 12px; font-size:16px; cursor:pointer;
     background:linear-gradient(135deg,var(--p3),var(--p4)); color:#fff;
   }
+  /* ---------- آمار ---------- */
+  .statgrid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; max-width:460px; margin:12px auto;}
+  .stat{background:#fff; border-radius:18px; padding:14px; text-align:center; box-shadow:0 5px 14px rgba(0,0,0,.07);}
+  .stat b{display:block; font-size:26px; color:var(--p2);}
+  .stat span{font-size:13px; font-weight:700; color:#7a6fb0;}
+  .missrow{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:10px 0;}
+  .misschip{background:#fff2f5; border:2px solid var(--p1); color:#d61f57; border-radius:999px;
+    padding:6px 14px; font-weight:900; direction:ltr;}
+  .misschip small{font-weight:700; font-size:12px;}
+  .misschip.soft{background:#eefbf6; border-color:var(--p3); color:#0a8f7c;}
 </style>
 </head>
 <body>
@@ -195,6 +205,7 @@
         <span>اسم من:</span>
         <input id="kidInput" maxlength="14" placeholder="اسمت رو بنویس…">
         <button id="kidSave">✅</button>
+        <button id="statsBtn" title="پیشرفت من">📊</button>
       </div></p>
     <div class="menu">
       <button class="gamebtn g1" data-g="quiz"><span class="em">🎈</span>بازی سوالی<small>سوال می‌پرسم، جواب بده!</small></button>
@@ -348,6 +359,28 @@
     </div>
   </div>
 
+  <!-- ===== پیشرفت ===== -->
+  <div class="hidden" id="scr-stats">
+    <div class="backrow"><button class="backbtn" id="backFromStats">🏠 منوی بازی‌ها</button></div>
+    <div class="card">
+      <h1 style="margin-bottom:4px">📊 پیشرفت من</h1>
+      <p class="sub">آمار بازی‌های <span class="kidname">قهرمان</span></p>
+      <div class="statgrid">
+        <div class="stat"><b id="pGames">۰</b><span>بازی انجام‌شده</span></div>
+        <div class="stat"><b id="pAcc">—</b><span>دقت جواب‌ها</span></div>
+        <div class="stat"><b id="pAvg">—</b><span>میانگین سرعت</span></div>
+        <div class="stat"><b id="pLast">—</b><span>آخرین تمرین</span></div>
+      </div>
+      <div id="pMissBox">
+        <p class="sub" id="pMissTitle" style="text-align:center"></p>
+        <div class="missrow" id="pMiss"></div>
+      </div>
+      <div class="row">
+        <button class="chip ghost" id="clearStats">🗑 پاک کردن آمار</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== پایان ===== -->
   <div class="hidden" id="scr-done">
     <div class="backrow"><button class="backbtn">🏠 منوی بازی‌ها</button></div>
@@ -389,7 +422,7 @@ const faToNum=s=>+String(s).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
 const G={max:3, sound:true, game:null, back:null};
-const screens=['menuScreen','scr-quiz','scr-rocket','scr-line','scr-bubbles','scr-memory','scr-table','scr-garden','scr-done'];
+const screens=['menuScreen','scr-quiz','scr-rocket','scr-line','scr-bubbles','scr-memory','scr-table','scr-garden','scr-stats','scr-done'];
 function show(id){
   screens.forEach(s=>$(s).classList.toggle('hidden', s!==id));
   if(id!=='scr-quiz'&&id!=='scr-rocket') stopTimers();
@@ -484,20 +517,66 @@ function makeDeck(){
   return shuffle(combos);
 }
 
+/* ================= آمار پیشرفت ================= */
+const STATS_KEY='zarb-stats';
+function loadStats(){
+  try{ const s=JSON.parse(localStorage.getItem(STATS_KEY)); if(s&&s.kid===kidName()) return s; }catch(e){}
+  return {kid:kidName(),games:0,correct:0,wrong:0,secs:0,miss:{},last:null};
+}
+function saveStats(st){
+  st.kid=kidName(); st.last=new Date().toISOString().slice(0,10);
+  try{ localStorage.setItem(STATS_KEY,JSON.stringify(st)); }catch(e){}
+}
+function recordAnswer(st,a,b,ok,secs){
+  st.games++;
+  if(ok){ st.correct++; st.secs+=(secs||0); } else st.wrong++;
+  const k=a+'×'+b;
+  if(!ok){ st.miss[k]={n:(st.miss[k]?st.miss[k].n:0)+1,a:a,b:b,fixed:false}; }
+  else if(st.miss[k]){ st.miss[k].fixed=true; if(st.miss[k].fixedCount===undefined) st.miss[k].fixedCount=0; }
+  saveStats(st);
+}
+function renderStats(){
+  const st=loadStats();
+  const total=st.correct+st.wrong;
+  const acc=total?Math.round(st.correct/total*100):0;
+  const avg=st.correct?(st.secs/st.correct):0;
+  $('pGames').textContent=fa(st.games);
+  $('pAcc').textContent=total?fa(acc)+'٪':'—';
+  $('pAvg').textContent=st.correct?fa(avg.toFixed(1))+' ثانیه':'—';
+  $('pLast').textContent=st.last||'—';
+  // هر ضربی که حتی یک بار اشتباه شده، نمایش داده می‌شه؛ با ۳ جواب درست درستِ درست پاک می‌شه
+  const miss=Object.values(st.miss).filter(m=>!m.fixed).sort((x,y)=>y.n-x.n);
+  $('pMissBox').classList.toggle('hidden',!miss.length);
+  $('pMissTitle').textContent=miss.length?'💪 این ضرب‌ها رو بیشتر تمرین کن:':'🎉 هیچ ضرب سختی نداری!';
+  $('pMiss').innerHTML=miss.slice(0,9).map(m=>'<span class="misschip'+(m.fixed?' soft':'')+'">'+fa(m.a)+' × '+fa(m.b)+' <small>('+fa(m.n)+' بار)</small></span>').join('');
+}
+function showStats(){ stopTimers(); renderStats(); show('scr-stats'); }
+$('statsBtn').onclick=showStats;
+$('backFromStats').onclick=()=>show('menuScreen');
+$('clearStats').onclick=()=>{
+  try{ localStorage.removeItem(STATS_KEY); }catch(e){}
+  renderStats();
+};
+
 /* ================= ۱) بازی سوالی ================= */
-const quiz={idx:0,total:10,score:0,streak:0,best:0,q:null,typed:'',locked:false,deck:null,timer:null};
+const quiz={idx:0,total:10,score:0,streak:0,best:0,q:null,typed:'',locked:false,deck:null,timer:null,t0:0,mistakes:[],retry:[]};
+function quizPickQuestion(){
+  // تمرین ضعیف‌ها: سوال‌های اشتباه‌شده دوبار می‌آین، و اگر تمام شد، تکرارشون کن
+  if(quiz.retry.length){ return quiz.retry.pop(); }
+  if(!quiz.deck||!quiz.deck.length) quiz.deck=makeDeck();
+  return quiz.deck.pop();
+}
 function quizNext(){
-  if(quiz.idx>=quiz.total){ quizFinish(); return; }
+  if(quiz.idx>=quiz.total && !quiz.retry.length){ quizFinish(); return; }
   clearTimeout(quiz.timer);
-  quiz.idx++; quiz.typed=''; quiz.locked=false;
+  quiz.idx++; quiz.typed=''; quiz.locked=false; quiz.t0=Date.now();
   blip(440,.06);
   $('msg').innerHTML=''; quizRender();
-  $('qCount').textContent='سوال '+fa(quiz.idx+1);
+  $('qCount').textContent='سوال '+fa(quiz.idx)+' / '+fa(quiz.total);
   $('score').textContent='✅ '+fa(quiz.score);
   $('streak').textContent='🔥 '+fa(quiz.streak);
-  $('prog').style.width=Math.round(quiz.idx/quiz.total*100)+'%';
-  if(!quiz.deck||!quiz.deck.length) quiz.deck=makeDeck();
-  quiz.q=quiz.deck.pop();
+  $('prog').style.width=Math.round(Math.min(quiz.idx,quiz.total)/quiz.total*100)+'%';
+  quiz.q=quizPickQuestion();
   const el=$('question');
   el.textContent=fa(quiz.q.a)+' × '+fa(quiz.q.b)+' = ؟';
   el.style.animation='none'; void el.offsetWidth; el.style.animation='';
@@ -518,23 +597,43 @@ function quizSubmit(){
   quiz.locked=true;
   const box=$('answerBox'), msg=$('msg');
   const got=faToNum(quiz.typed), right=quiz.q.ans;
-  if(got===right){
+  const secs=(Date.now()-quiz.t0)/1000;
+  const ok=got===right;
+  recordAnswer(loadStats(),quiz.q.a,quiz.q.b,ok,secs);
+  if(ok){
     quiz.score++; quiz.streak++; quiz.best=Math.max(quiz.best,quiz.streak);
     box.classList.add('good'); box.textContent=fa(got);
     const praise=['آفرین '+kidName()+'! 🎉',kidName()+'‌جان عالی بود! ⭐','درسته '+kidName()+'! 👏','ای جان '+kidName()+'! 🚀','دقیقاً درسته '+kidName()+' جان! 💚'];
-    msg.innerHTML='<span style="color:#0a8f7c">'+praise[Math.floor(Math.random()*praise.length)]+'</span>';
+    msg.innerHTML='<span style="color:#0a8f7c">'+praise[Math.floor(Math.random()*praise.length)]+' <small style="opacity:.7">('+fa(secs.toFixed(1))+' ثانیه ⏱)</small></span>';
     burst(60); goodSound();
     quiz.timer=setTimeout(quizNext,950);
   }else{
     quiz.streak=0;
+    quiz.mistakes.push({a:quiz.q.a,b:quiz.q.b});
+    quiz.retry.push({a:quiz.q.a,b:quiz.q.b,ans:quiz.q.ans}); // دوباره می‌آید
     box.classList.add('bad'); box.textContent=fa(got);
     msg.innerHTML='<span style="color:#d61f57">اشتباه شد '+kidName()+' جان 😕 جواب درستش اینه:</span>'+
-      '<span class="fix">'+fa(quiz.q.a)+' × '+fa(quiz.q.b)+' = '+fa(right)+'</span>';
+      '<span class="fix">'+fa(quiz.q.a)+' × '+fa(quiz.q.b)+' = '+fa(right)+'</span>'+
+      '<div style="margin-top:4px;font-size:14px">🔁 این سوال رو دوباره ازت می‌پرسم!</div>';
     badSound();
     quiz.timer=setTimeout(quizNext,2600);
   }
   $('score').textContent='✅ '+fa(quiz.score);
   $('streak').textContent='🔥 '+fa(quiz.streak);
+}
+function quizFinish(){
+  G.game='quiz'; G.back=()=>startGame('quiz');
+  const p=quiz.total?quiz.score/quiz.total:0;
+  const uniqMiss=[...new Set(quiz.mistakes.map(m=>m.a+'×'+m.b))];
+  if(uniqMiss.length){
+    $('doneText').innerHTML=kidName()+' جان، بازی سوالی تموم شد! '+
+      'دقتت '+fa(Math.round(p*100))+'٪ از '+fa(quiz.total)+' سوال 📊'+
+      (quiz.best>1?' بهترین پشت‌سرهم: '+fa(quiz.best)+' 🔥':'')+
+      '<div style="margin-top:8px;font-size:15px">🔁 این ضرب‌ها دوباره توی تمرین‌های بعدی می‌آین: <b style="direction:ltr">'+uniqMiss.join('، ')+'</b></div>';
+  }else{
+    $('doneText').textContent=kidName()+' جان، بازی سوالی تموم شد! '+fa(quiz.score)+' از '+fa(quiz.total)+' درست. معلم واقعاً بهت افتخار می‌کنه! 😍';
+  }
+  finishScreen(p,'سوالی','🎈');
 }
 buildPad($('pad'),quizPress);
 
@@ -955,6 +1054,7 @@ function startGame(g){
     G.back=()=>startGame('quiz');
     show('scr-quiz');
     quiz.idx=0; quiz.score=0; quiz.streak=0; quiz.best=0; quiz.deck=null; quiz.typed='';
+    quiz.mistakes=[]; quiz.retry=[];
     quizNext();
   }
   else if(g==='rocket') rocketStart();
