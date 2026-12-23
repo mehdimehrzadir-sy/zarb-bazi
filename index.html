@@ -370,7 +370,7 @@
   <!-- ===== پیشرفت ===== -->
   <div class="hidden" id="scr-stats">
     <div class="backrow"><button class="backbtn" id="backFromStats">🏠 منوی بازی‌ها</button></div>
-    <div class="card">
+    <div class="card" id="statsCard">
       <h1 style="margin-bottom:4px">📊 پیشرفت من</h1>
       <p class="sub">آمار بازی‌های <span class="kidname">قهرمان</span></p>
       <div class="statgrid">
@@ -384,7 +384,22 @@
         <div class="missrow" id="pMiss"></div>
       </div>
       <div class="row">
+        <button class="chip ghost" id="shareReport">📷 گزارش برای معلم</button>
         <button class="chip ghost" id="clearStats">🗑 پاک کردن آمار</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== گزارش عکس برای معلم ===== -->
+  <div class="hidden" id="scr-report">
+    <div class="backrow"><button class="backbtn" id="backFromReport">↩️ برگشت به آمار</button></div>
+    <div class="card" style="text-align:center">
+      <h1 style="margin-bottom:4px">📷 گزارش پیشرفت</h1>
+      <p class="sub" id="repHint">این عکس رو می‌تونی برای خانم یاوری بفرستی 👩‍🏫</p>
+      <img id="repImg" alt="گزارش پیشرفت" style="max-width:100%; border-radius:18px; box-shadow:0 8px 24px rgba(0,0,0,.15); margin:10px 0;">
+      <div class="row" style="justify-content:center">
+        <a class="chip big" id="repDownload" download="gozaresh-pishraft.png" style="text-decoration:none">⬇️ دانلود عکس</a>
+        <button class="chip big" id="repShare">📤 اشتراک‌گذاری</button>
       </div>
     </div>
   </div>
@@ -428,9 +443,23 @@ document.addEventListener('DOMContentLoaded',()=>{
 const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 const faToNum=s=>+String(s).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+/* تبدیل میلادی به شمسی (برای نمایش تاریخ و گزارش معلم) - از Intl مرورگر استفاده می‌کنه */
+function toJalali(gy,gm,gd){
+  try{
+    const parts=new Intl.DateTimeFormat('en-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date(gy,gm-1,gd));
+    const get=t=>+(parts.find(p=>p.type===t)||{}).value;
+    return [get('year'),get('month'),get('day')];
+  }catch(e){ return null; }
+}
+function faDate(d){
+  d=d||new Date();
+  const j=toJalali(d.getFullYear(),d.getMonth()+1,d.getDate());
+  if(j) return fa(j[2])+'/'+fa(j[1])+'/'+fa(j[0]);
+  return fa(d.getDate())+'/'+fa(d.getMonth()+1)+'/'+fa(d.getFullYear());
+}
 
 const G={max:3, mode:'all', sound:true, game:null, back:null};
-const screens=['menuScreen','scr-quiz','scr-rocket','scr-line','scr-bubbles','scr-memory','scr-table','scr-garden','scr-stats','scr-done'];
+const screens=['menuScreen','scr-quiz','scr-rocket','scr-line','scr-bubbles','scr-memory','scr-table','scr-garden','scr-stats','scr-report','scr-done'];
 function show(id){
   screens.forEach(s=>$(s).classList.toggle('hidden', s!==id));
   if(id!=='scr-quiz'&&id!=='scr-rocket') stopTimers();
@@ -550,6 +579,7 @@ function loadStats(){
 }
 function saveStats(st){
   st.kid=kidName(); st.last=new Date().toISOString().slice(0,10);
+  try{ const d=new Date(); const j=toJalali(d.getFullYear(),d.getMonth()+1,d.getDate()); if(j) st.lastJ=j.join('/'); }catch(e){}
   try{ localStorage.setItem(STATS_KEY,JSON.stringify(st)); }catch(e){}
 }
 function recordAnswer(st,a,b,ok,secs){
@@ -571,7 +601,7 @@ function renderStats(){
   $('pGames').textContent=fa(st.games);
   $('pAcc').textContent=total?fa(acc)+'٪':'—';
   $('pAvg').textContent=st.correct?fa(avg.toFixed(1))+' ثانیه':'—';
-  $('pLast').textContent=st.last?fa(st.last.split('-')[2])+'/'+fa(st.last.split('-')[1])+'/'+fa(st.last.split('-')[0]):'—';
+  $('pLast').textContent=st.last?faDate(new Date(st.last+'T12:00:00')):faDate();
   const miss=Object.values(st.miss).sort((x,y)=>y.n-x.n);
   $('pMissBox').classList.toggle('hidden',!miss.length);
   $('pMissTitle').textContent=miss.length?'💪 این ضرب‌ها رو بیشتر تمرین کن:':'🎉 هیچ ضرب سختی نداری!';
@@ -584,6 +614,82 @@ $('clearStats').onclick=()=>{
   try{ localStorage.removeItem(STATS_KEY); }catch(e){}
   renderStats();
 };
+
+/* ===== گزارش عکس برای معلم ===== */
+$('shareReport').onclick=()=>{ renderReport(); show('scr-report'); };
+$('backFromReport').onclick=()=>show('scr-stats');
+function renderReport(){
+  const st=loadStats();
+  const total=st.correct+st.wrong;
+  const acc=total?Math.round(st.correct/total*100):0;
+  const avg=st.correct?(st.secs/st.correct):0;
+  const miss=Object.values(st.miss).sort((x,y)=>y.n-x.n).slice(0,9);
+  const C=document.createElement('canvas');
+  const W=900,H=1250; C.width=W; C.height=H;
+  const x=C.getContext('2d');
+  // پس‌زمینه گرادیان
+  const gr=x.createLinearGradient(0,0,W,H);
+  gr.addColorStop(0,'#ffd1e3'); gr.addColorStop(.4,'#d7ccff'); gr.addColorStop(.75,'#c8fff2'); gr.addColorStop(1,'#fff0c2');
+  x.fillStyle=gr; x.fillRect(0,0,W,H);
+  // کارت سفید
+  x.fillStyle='#ffffff'; roundRect(x,40,40,W-80,H-80,36); x.fill();
+  x.textAlign='center'; x.fillStyle='#2b2350';
+  x.font='bold 44px Vazirmatn, Tahoma, sans-serif';
+  x.fillText('📊 گزارش پیشرفت جدول ضرب',W/2,130);
+  x.font='bold 30px Vazirmatn, Tahoma, sans-serif'; x.fillStyle='#7b5cff';
+  x.fillText(st.kid||'قهرمان',W/2,185);
+  x.font='24px Vazirmatn, Tahoma, sans-serif'; x.fillStyle='#7a6fb0';
+  x.fillText('کلاس ۳/۳ • مدرسه شهید علافیها • '+faDate(),W/2,228);
+  // چهار جعبه آمار
+  const boxes=[['بازی انجام‌شده',fa(st.games)],['دقت جواب‌ها',total?fa(acc)+'٪':'—'],['میانگین سرعت',st.correct?fa(avg.toFixed(1))+' ثانیه':'—'],['آخرین تمرین',st.last?faDate(new Date(st.last+'T12:00:00')):faDate()]];
+  boxes.forEach((b,i)=>{
+    const bx=70+(i%2)*390, by=270+Math.floor(i/2)*160;
+    x.fillStyle='#f4f1ff'; roundRect(x,bx,by,370,140,22); x.fill();
+    x.fillStyle='#7b5cff'; x.font='bold 52px Vazirmatn, Tahoma, sans-serif';
+    x.fillText(b[1],bx+185,by+66);
+    x.fillStyle='#7a6fb0'; x.font='24px Vazirmatn, Tahoma, sans-serif';
+    x.fillText(b[0],bx+185,by+112);
+  });
+  // ضرب‌های سخت
+  x.fillStyle='#2b2350'; x.font='bold 30px Vazirmatn, Tahoma, sans-serif';
+  if(miss.length){
+    x.fillText('💪 ضرب‌هایی که باید بیشتر تمرین بشه:',W/2,660);
+    x.font='28px Vazirmatn, Tahoma, sans-serif';
+    miss.slice(0,3).forEach((m,i)=>{
+      x.fillText(fa(m.a)+' × '+fa(m.b)+'   ('+fa(m.n)+' بار اشتباه)',W/2,720+i*52);
+    });
+    if(miss.length>3){ x.fillStyle='#7a6fb0'; x.fillText('و '+fa(miss.length-3)+' ضرب دیگه…',W/2,720+3*52); }
+  }else{
+    x.fillStyle='#00a884';
+    x.fillText('🎉 این دانش‌آموز هیچ ضرب سختی نداره!',W/2,720);
+  }
+  // امضا
+  x.fillStyle='#b0a8d8'; x.font='22px Vazirmatn, Tahoma, sans-serif';
+  x.fillText('Developed with ❤️ by Mehdi Mehrzad',W/2,H-70);
+  const url=C.toDataURL('image/png');
+  $('repImg').src=url;
+  $('repDownload').href=url;
+  $('repShare').onclick=()=>{
+    C.toBlob(async bl=>{
+      if(!bl){ $('repHint').textContent='⬇️ روی «دانلود عکس» بزن و بعد بفرست'; return; }
+      const file=new File([bl],'gozaresh-pishraft.png',{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        try{ await navigator.share({files:[file],title:'گزارش پیشرفت '+st.kid}); }catch(e){}
+      }else{
+        $('repHint').textContent='⬇️ روی «دانلود عکس» بزن و عکس رو برای خانم یاوری بفرست';
+      }
+    },'image/png');
+  };
+}
+function roundRect(ctx,x0,y0,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x0+r,y0);
+  ctx.arcTo(x0+w,y0,x0+w,y0+h,r);
+  ctx.arcTo(x0+w,y0+h,x0,y0+h,r);
+  ctx.arcTo(x0,y0+h,x0,y0,r);
+  ctx.arcTo(x0,y0,x0+w,y0,r);
+  ctx.closePath();
+}
 
 /* ================= ۱) بازی سوالی ================= */
 const quiz={idx:0,total:9,score:0,streak:0,best:0,q:null,typed:'',locked:false,deck:null,timer:null,t0:0,mistakes:[],retry:[]};
