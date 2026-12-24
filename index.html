@@ -889,7 +889,7 @@ function quizFinish(){
       (quiz.best>1?' بهترین پشت‌سرهم: '+fa(quiz.best)+' 🔥':'')+
       '<div style="margin-top:8px;font-size:15px">🔁 این ضرب‌ها دوباره توی تمرین‌های بعدی می‌آین: <b style="direction:ltr">'+uniqMiss.join('، ')+'</b></div>';
   }else{
-    $('doneText').textContent=kidName()+' جان، بازی سوالی تموم شد! '+fa(quiz.score)+' از '+fa(quiz.total)+' درست. معلم واقعاً بهت افتخار می‌کنه! 😍';
+    $('doneText').textContent=kidName()+' جان، بازی سوالی تموم شد! '+fa(quiz.score)+' از '+fa(quiz.total)+' درست. آفرین، عالی بود! 😍';
   }
   finishScreen(p,'سوالی','🎈');
 }
@@ -1318,7 +1318,7 @@ function finishScreen(p,gameName,emoji){
   $('medal').textContent=p>=.9?'🏆':p>=.7?'🥇':p>=.5?'🥈':'🌱';
   $('doneTitle').textContent=p>=.9?'فوق‌العاده بودی '+kidName()+'! 🏆':p>=.7?'خیلی خوب بود '+kidName()+' جان! 🌟':p>=.5?'خوب پیش رفتی '+kidName()+'! 💪':'بیشتر تمرین کنیم '+kidName()+' جان! 🌱';
   $('stars').innerHTML=Array.from({length:stars},(_,i)=>'<span style="animation-delay:'+(i*.12)+'s">⭐</span>').join('');
-  $('doneText').textContent=kidName()+' جان، بازی '+gameName+' تموم شد! '+(p>=.7?'معلم واقعاً بهت افتخار می‌کنه! 😍':'دفعه بعد حتماً بهتر می‌شه! 💪');
+  $('doneText').textContent=kidName()+' جان، بازی '+gameName+' تموم شد! '+(p>=.7?'آفرین، عالی بود! 😍':'دفعه بعد حتماً بهتر می‌شه! 💪');
   show('scr-done');
   if(p>=.7){ burst(160); winSound(); }
 }
