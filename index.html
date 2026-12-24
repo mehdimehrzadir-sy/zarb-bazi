@@ -97,6 +97,28 @@
   .sky{position:relative; height:340px; margin:10px auto 6px; max-width:300px;
        background:linear-gradient(#bfe3ff 60%,#d8f7c9); border-radius:24px; overflow:hidden; border:4px solid #fff;}
   .rocket{position:absolute; bottom:8px; left:50%; transform:translateX(-50%); font-size:56px; transition:bottom 1s cubic-bezier(.3,1.3,.5,1);}
+  .rocket.shake{animation:rockShake .5s ease;}
+  @keyframes rockShake{
+    0%,100%{transform:translateX(-50%) rotate(0)}
+    20%{transform:translateX(calc(-50% - 10px)) rotate(-12deg)}
+    40%{transform:translateX(calc(-50% + 10px)) rotate(10deg)}
+    60%{transform:translateX(calc(-50% - 8px)) rotate(-8deg)}
+    80%{transform:translateX(calc(-50% + 6px)) rotate(6deg)}
+  }
+  .rocket.spin{animation:rockSpin 1.4s cubic-bezier(.3,.7,.4,1);}
+  @keyframes rockSpin{
+    from{transform:translateX(-50%) rotate(0) scale(1)}
+    to{transform:translateX(-50%) rotate(1080deg) scale(1.5)}
+  }
+  .smoke{position:absolute; bottom:6px; left:50%; font-size:24px; pointer-events:none;
+         transform:translateX(-50%); animation:smokeUp 1.2s ease-out forwards;}
+  @keyframes smokeUp{
+    0%{opacity:.9; transform:translateX(-50%) translateY(0) scale(.6)}
+    100%{opacity:0; transform:translateX(-50%) translateY(70px) scale(1.8)}
+  }
+  .sky.win{background:linear-gradient(#1b1040 30%,#3d2a7a 70%,#7a5cff);}
+  .sky.win .moon{animation:moonPop .8s ease;}
+  @keyframes moonPop{50%{transform:scale(1.5)}}
   .moon{position:absolute; top:14px; right:16px; font-size:44px;}
   .cloud{position:absolute; font-size:30px; opacity:.85; animation:drift linear infinite;}
   @keyframes drift{from{transform:translateX(110%)}to{transform:translateX(-140%)}}
@@ -548,6 +570,7 @@ function later(fn,ms){ const t={id:setTimeout(fn,ms)}; timers.push(t); return t;
 /* ================= صفحه‌کلید مشترک ================= */
 function buildPad(el,onKey){
   el.innerHTML='';
+  el.style.direction='ltr';   // چیدمان کلیدها از چپ: ۱۲۳...
   ['۱','۲','۳','۴','۵','۶','۷','۸','۹',' پاک ','۰',' ✓ '].forEach(k=>{
     const b=document.createElement('button');
     b.className='key'+(k===' ✓ '?' ok':(k===' پاک '?' warn':''));
@@ -896,12 +919,34 @@ function quizFinish(){
 buildPad($('pad'),quizPress);
 
 /* ================= ۲) موشک ضرب ================= */
-const rkt={i:0,total:9,score:0,q:null,typed:'',locked:false,deck:null,secs:15,iv:null};
+const rkt={i:0,total:9,score:0,q:null,typed:'',locked:false,deck:null,secs:15,iv:null,step:0};
+function smokePuff(n,big){
+  const sky=$('sky');
+  for(let i=0;i<(n||3);i++){
+    const s=document.createElement('span');
+    s.className='smoke';
+    s.textContent=['💨','☁️','🌫️','✨'][Math.floor(Math.random()*4)];
+    s.style.bottom=(10+Math.random()*30)+'px';
+    s.style.left=(40+Math.random()*20)+'%';
+    if(big) s.style.fontSize='34px';
+    sky.appendChild(s);
+    setTimeout(()=>s.remove(),1300);
+  }
+}
+function rocketReset(){
+  // موشک برمی‌گرده پایین و آماده بازی بعدی می‌شه
+  rkt.step=0;
+  const el=$('rocketEl');
+  el.classList.remove('shake','spin');
+  el.style.bottom='8px';
+  $('sky').classList.remove('win');
+}
 function rocketStart(){
   show('scr-rocket');
   rkt.i=0; rkt.score=0; rkt.total=deckTotal(); rkt.deck=makeDeck();
   clearInterval(rkt.iv);
   roundId++;
+  rocketReset();
   rocketQuestion();
 }
 function rocketQuestion(){
@@ -944,18 +989,27 @@ function rocketSubmit(){
   const got=faToNum(rkt.typed), right=rkt.q.ans;
   const secs=(Date.now()-rktT0)/1000;
   recordAnswer(loadStats(),rkt.q.a,rkt.q.b,got===right,secs);
+  const el=$('rocketEl');
   if(got===right){
     rkt.score++;
     box.classList.add('good'); box.textContent=fa(got);
     $('rMsg').innerHTML='<span style="color:#0a8f7c">آفرین '+kidName()+'! موشک داره بالا میره 🚀</span>';
     const sky=$('sky'); sky.classList.add('launch');
-    $('rocketEl').style.bottom=(8 + rkt.i*(270/rkt.total))+'px';
+    el.classList.remove('shake');
+    rkt.step++;
+    el.style.bottom=Math.min(8 + rkt.step*(270/rkt.total),278)+'px';
+    smokePuff(3);
     goodSound();
     later(()=>{ sky.classList.remove('launch'); rocketQuestion(); },1100);
   }else{
     box.classList.add('bad'); box.textContent=fa(got);
-    $('rMsg').innerHTML='<span style="color:#d61f57">اشتباه شد 🙈 جواب درستش:</span>'+
+    $('rMsg').innerHTML='<span style="color:#d61f57">اشتباه شد 🙈 موشک داره میاد پایین! جواب درست:</span>'+
       '<span class="fix">'+fa(rkt.q.a)+' × '+fa(rkt.q.b)+' = '+fa(right)+'</span>';
+    // موشک یک پله میاد پایین + لرزش
+    rkt.step=Math.max(0,rkt.step-1);
+    el.style.bottom=(8 + rkt.step*(270/rkt.total))+'px';
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    smokePuff(2);
     badSound();
     later(rocketQuestion,2400);
   }
@@ -963,17 +1017,39 @@ function rocketSubmit(){
 function rocketTimeout(){
   rkt.locked=true;
   recordAnswer(loadStats(),rkt.q.a,rkt.q.b,false,15);
+  const el=$('rocketEl');
   $('rAnswerBox').classList.add('bad');
-  $('rMsg').innerHTML='<span style="color:#d61f57">وقت تموم شد! ⏰ جواب درست:</span>'+
+  $('rMsg').innerHTML='<span style="color:#d61f57">وقت تموم شد! ⏰ موشک اومد پایین. جواب درست:</span>'+
     '<span class="fix">'+fa(rkt.q.a)+' × '+fa(rkt.q.b)+' = '+fa(rkt.q.ans)+'</span>';
+  rkt.step=Math.max(0,rkt.step-1);
+  el.style.bottom=(8 + rkt.step*(270/rkt.total))+'px';
+  el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
   badSound();
   later(rocketQuestion,2400);
 }
 function rocketFinish(){
   G.game='rocket'; G.back=rocketStart;
   const p=rkt.score/rkt.total;
-  $('rocketEl').style.bottom='290px';
-  finishScreen(p,'موشک','🚀');
+  const el=$('rocketEl');
+  const sky=$('sky');
+  if(p>=.5){
+    // رسید به ماه: چرخش + آتش‌بازی + آسمون شب
+    sky.classList.add('win');
+    el.style.bottom='250px';
+    el.classList.add('spin');
+    smokePuff(14,true);
+    winSound();
+    let n=0;
+    const fw=setInterval(()=>{
+      smokePuff(4,true); burst(10); blip(500+n*120,.05);
+      if(++n>5){ clearInterval(fw); }
+    },300);
+    timers.push({iv:fw});
+    later(()=>{ el.classList.remove('spin'); rocketReset(); finishScreen(p,'موشک','🚀'); },2200);
+  }else{
+    // بدون چرخش: فقط برمی‌گرده پایین تا برای بازی بعد آماده باشه
+    later(()=>{ rocketReset(); finishScreen(p,'موشک','🚀'); },600);
+  }
 }
 buildPad($('rPad'),rocketPress);
 
