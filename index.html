@@ -661,7 +661,7 @@ function renderStats(){
   $('pLast').textContent=st.last?faDate(new Date(st.last+'T12:00:00')):faDate();
   const miss=Object.values(st.miss).sort((x,y)=>y.n-x.n);
   $('pMissBox').classList.toggle('hidden',!miss.length);
-  $('pMissTitle').textContent=miss.length?'💪 این ضرب‌ها رو بیشتر تمرین کن:':'🎉 هیچ ضرب سختی نداری!';
+  $('pMissTitle').textContent=miss.length?'💪 این ضرب‌ها رو بیشتر تمرین کن:':'🎉 همه ضرب‌ها رو درست جواب دادی!';
   $('pMiss').innerHTML=miss.slice(0,9).map(m=>'<span class="misschip">'+fa(m.a)+' × '+fa(m.b)+' <small>('+fa(m.n)+' بار)</small></span>').join('');
 }
 function showStats(){ stopTimers(); renderStats(); show('scr-stats'); }
@@ -781,7 +781,7 @@ function renderReport(){
     y+=mh*Math.ceil(miss.length/perRow)+34;
   }else{
     y+=46; x.fillStyle='#00a884'; x.font=F(24,'bold');
-    x.fillText('🎉 این دانش‌آموز هیچ ضرب سختی نداره!',W/2,y);
+    x.fillText('🎉 همه ضرب‌های تمرین‌شده را درست پاسخ داده است!',W/2,y);
     y+=30;
   }
   // امضا
