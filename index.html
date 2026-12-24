@@ -105,14 +105,6 @@
     60%{transform:translateX(calc(-50% - 8px)) rotate(-8deg)}
     80%{transform:translateX(calc(-50% + 6px)) rotate(6deg)}
   }
-  .sky.fly{animation:flyPath 1.8s ease-in-out;}
-  @keyframes flyPath{
-    0%{transform:translate(0,0) rotate(0)}
-    25%{transform:translate(38px,-90px) rotate(14deg)}
-    50%{transform:translate(0,-170px) rotate(0)}
-    75%{transform:translate(-38px,-90px) rotate(-14deg)}
-    100%{transform:translate(0,0) rotate(0)}
-  }
   .jet{position:absolute; top:50%; left:100%; font-size:20px; pointer-events:none;
        animation:jetOut .7s ease-out forwards;}
   @keyframes jetOut{
@@ -955,6 +947,8 @@ function rocketReset(){
   const el=$('rocketEl');
   el.classList.remove('shake','spin');
   el.style.bottom='8px';
+  el.style.left='50%';
+  el.style.transform='';
   $('sky').classList.remove('win');
 }
 function rocketStart(){
@@ -1043,33 +1037,61 @@ function rocketTimeout(){
   badSound();
   later(rocketQuestion,2400);
 }
+// پرواز موشک روی مسیر بی‌نهایت ∞ (یک دور کامل هشت‌شکل)
+function rocketFlyInfinity(done){
+  const el=$('rocketEl');
+  const sky=$('sky');
+  const base=140;          // ارتفاع میانی مسیر از پایین آسمون
+  const A=72,B=52;         // شعاع افقی و عمودی مسیر
+  const dur=2200;
+  const t0=performance.now();
+  el.style.bottom=base+'px';
+  let last=0;
+  function frame(now){
+    const t=(now-t0)/dur;
+    if(t>=1){ el.style.transform=''; done(); return; }
+    const ang=t*Math.PI*2;
+    const x=A*Math.sin(ang);
+    const y=B*Math.sin(ang)*Math.cos(ang); // معادله هشت‌شکل: y = B·sin·cos
+    el.style.transform='translateX(calc(-50% + '+x.toFixed(1)+'px)) translateY('+(-y).toFixed(1)+'px)';
+    if(now-last>120){ // دنباله شهاب‌سنگ
+      last=now;
+      const j=document.createElement('span');
+      j.className='jet';
+      j.textContent=['🌠','💫','✨'][Math.floor(Math.random()*3)];
+      j.style.left='calc(50% + '+(x-14).toFixed(0)+'px)';
+      j.style.bottom=(base+y-10+Math.random()*20)+'px';
+      sky.appendChild(j);
+      setTimeout(()=>j.remove(),800);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
 function rocketFinish(){
   G.game='rocket'; G.back=rocketStart;
   const p=rkt.score/rkt.total;
   const el=$('rocketEl');
   const sky=$('sky');
   if(p>=.5){
-    // رسید به ماه: موشک یک دور کامل پرواز می‌کنه + آتش‌بازی + آسمون شب
-    sky.classList.add('win');
-    el.style.bottom='250px';
-    el.classList.remove('fly'); void el.offsetWidth; el.classList.add('fly');
+    // رسید به ماه: موشک روی مسیر بی‌نهایت ∞ پرواز می‌کنه + آتش‌بازی + آسمون شب
+    smokePuff(14,true);
     winSound();
     let n=0;
     const fw=setInterval(()=>{
-      smokePuff(4,true); burst(10);
-      // دنباله شهاب‌سنگ کنار موشک
-      const j=document.createElement('span');
-      j.className='jet';
-      j.textContent=['🌠','💫','✨'][Math.floor(Math.random()*3)];
-      j.style.left='calc(50% + 20px)';
-      j.style.bottom=(230+Math.random()*40)+'px';
-      sky.appendChild(j);
-      setTimeout(()=>j.remove(),800);
-      blip(500+n*120,.05);
-      if(++n>5){ clearInterval(fw); }
+      smokePuff(4,true); burst(10); blip(500+n*120,.05);
+      if(++n>7){ clearInterval(fw); }
     },300);
     timers.push({iv:fw});
-    later(()=>{ el.classList.remove('fly'); rocketReset(); finishScreen(p,'موشک','🚀'); },2400);
+    rocketFlyInfinity(()=>{
+      // بعد از یک دور کامل بی‌نهایت، موشک کنار ماه می‌شینه
+      el.style.transform='';
+      el.style.bottom='255px';
+      el.style.left='22%';
+      sky.classList.add('win');
+      smokePuff(8,true);
+      later(()=>{ rocketReset(); finishScreen(p,'موشک','🚀'); },900);
+    });
   }else{
     // بدون چرخش: فقط برمی‌گرده پایین تا برای بازی بعد آماده باشه
     later(()=>{ rocketReset(); finishScreen(p,'موشک','🚀'); },600);
