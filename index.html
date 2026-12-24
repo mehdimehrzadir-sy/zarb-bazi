@@ -105,10 +105,11 @@
     60%{transform:translateX(calc(-50% - 8px)) rotate(-8deg)}
     80%{transform:translateX(calc(-50% + 6px)) rotate(6deg)}
   }
-  .rocket.spin{animation:rockSpin 1.4s cubic-bezier(.3,.7,.4,1);}
-  @keyframes rockSpin{
-    from{transform:translateX(-50%) rotate(0) scale(1)}
-    to{transform:translateX(-50%) rotate(1080deg) scale(1.5)}
+  .sky.spinflight{animation:skySpin 1.6s ease-in-out; transform-origin:center;}
+  @keyframes skySpin{
+    0%{transform:rotate(0) scale(1)}
+    45%{transform:rotate(360deg) scale(.85)}
+    100%{transform:rotate(720deg) scale(1)}
   }
   .smoke{position:absolute; bottom:6px; left:50%; font-size:24px; pointer-events:none;
          transform:translateX(-50%); animation:smokeUp 1.2s ease-out forwards;}
@@ -1033,10 +1034,9 @@ function rocketFinish(){
   const el=$('rocketEl');
   const sky=$('sky');
   if(p>=.5){
-    // رسید به ماه: چرخش + آتش‌بازی + آسمون شب
-    sky.classList.add('win');
+    // رسید به ماه: کل صفحه یک دور کامل می‌چرخه + آتش‌بازی + آسمون شب
+    sky.classList.add('win','spinflight');
     el.style.bottom='250px';
-    el.classList.add('spin');
     smokePuff(14,true);
     winSound();
     let n=0;
@@ -1045,7 +1045,7 @@ function rocketFinish(){
       if(++n>5){ clearInterval(fw); }
     },300);
     timers.push({iv:fw});
-    later(()=>{ el.classList.remove('spin'); rocketReset(); finishScreen(p,'موشک','🚀'); },2200);
+    later(()=>{ sky.classList.remove('spinflight'); rocketReset(); finishScreen(p,'موشک','🚀'); },2400);
   }else{
     // بدون چرخش: فقط برمی‌گرده پایین تا برای بازی بعد آماده باشه
     later(()=>{ rocketReset(); finishScreen(p,'موشک','🚀'); },600);
