@@ -1153,6 +1153,8 @@ function bubblesStart(){
   bub.i=0; bub.score=0; bub.total=deckTotal(); bub.deck=makeDeck(); bub.time=90;
   roundId++;
   bub.ended=false;
+  bub.escapeIv=setInterval(escapeWatch,400);
+  timers.push({iv:bub.escapeIv});
   $('bTime').textContent='⏰ '+fa(bub.time);
   clearInterval(bub.iv);
   bub.iv=setInterval(()=>{
@@ -1163,10 +1165,28 @@ function bubblesStart(){
   timers.push({iv:bub.iv});
   bubbleQuestion();
 }
-function bubbleQuestion(){
+// حباب‌هایی که از بالای صفحه فرار کردن
+function escapeWatch(){
+  if(bub.locked || !bub.q || $('scr-bubbles').classList.contains('hidden')) return;
+  const field=$('field');
+  const fr=field.getBoundingClientRect();
+  let alive=0, escaped=0;
+  field.querySelectorAll('.bub:not(.pop)').forEach(b=>{
+    const r=b.getBoundingClientRect();
+    if(r.bottom<fr.top+4){ escaped++; b.remove(); } // حباب کاملاً از بالای کادر رفته
+    else alive++;
+  });
+  if(alive===0 && escaped>0){
+    // همه حباب‌ها از دست رفتن: همون سوال دوباره پرسیده می‌شه
+    bub.locked=true;
+    $('bMsg').innerHTML='<span style="color:#d61f57">حباب‌ها پریدن بالا! 🎈 دوباره همون سوال 👀</span>';
+    later(()=>bubbleQuestion(true),1000);
+  }
+}
+function bubbleQuestion(retry){
   if(bub.i>=bub.total || bub.time<=0){ bubblesFinish(); return; }
-  bub.i++;
-  const q=bub.deck.pop()||{a:2,b:2,ans:4};
+  if(!retry){ bub.i++; } // سوال تکراری (فرار حباب‌ها) شماره سوال رو جلو نمی‌بره
+  const q=retry?bub.q:(bub.deck.pop()||{a:2,b:2,ans:4});
   bub.q=q;
   bub.locked=false;
   bubT0=Date.now();
@@ -1195,6 +1215,9 @@ function bubbleQuestion(){
     b.onclick=()=>bubbleClick(b,val);
     field.appendChild(b);
   });
+  if(retry){
+    $('bCount').textContent='حباب '+fa(bub.i);
+  }
 }
 function bubbleClick(b,val){
   if(bub.locked || bub.time<=0 || b.classList.contains('pop')) return;
